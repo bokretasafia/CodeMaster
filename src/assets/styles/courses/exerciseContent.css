@@ -1,0 +1,51 @@
+.exercise-container {
+    color: white;
+    padding: 20px;
+    border-radius: 10px;
+    width: 80%;
+    margin: auto;
+  }
+  
+  
+  .terminal {
+    background: black;
+    padding: 15px;
+    border-radius: 5px;
+    position: relative;
+  }
+  
+  .terminal-input {
+    width: 100%;
+    height: 100px;
+    background: black;
+    color: white;
+    border: none;
+    padding: 10px;
+    font-size: 16px;
+  }
+  
+  .submit-btn {
+    margin-top: 10px;
+    background: #0044cc;
+    color: white;
+    padding: 10px;
+    border: none;
+    cursor: pointer;
+  }
+  
+  .feedback {
+    background: white;
+    color: black;
+    margin-top: 10px;
+    padding: 10px;
+    border-radius: 5px;
+  }
+  
+.exercise_description{
+    background: #f0f0f0;
+    padding: 2rem;
+    border-radius: 1rem;
+    margin-bottom: 1.5rem;
+    margin-top: 3rem;
+    color: black;
+}

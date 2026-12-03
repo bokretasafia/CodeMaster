@@ -1,0 +1,63 @@
+.exercise-card {
+    background-color: rgba(255, 255, 255, 0.1);
+    border: 0.1rem solid white;
+    border-radius: 12px;
+    padding: 16px;
+    color: white;
+    width: 18rem;
+    display: flex;
+    flex-direction: column;
+    text-align: left;
+    justify-content: center;
+}
+
+/* First row: Title + Stars */
+.exercise-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+/* Title */
+.exercise-title {
+    font-weight: bold;
+    font-size: 1.2rem;
+}
+
+/* Star rating */
+.exercise-rating {
+    display: flex;
+    gap: 0.2rem;
+}
+
+/* Stars styling */
+.star {
+    color: #888;
+}
+
+.star.filled {
+    color: gold;
+}
+
+/* Second row: Description + Check Icon */
+.exercise-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: end;
+    margin-top: 8px;
+}
+
+/* Description */
+.exercise-card .exercise-description {
+    font-size: 0.9rem;  /* Adjust to a smaller size */
+    color: white;
+    text-align: left;
+    flex:1;
+  }
+
+/* Check icon (aligned at bottom right) */
+.exercise-done {
+    color: green;
+    font-size: 20px;
+
+}
