@@ -15,7 +15,7 @@ body::before {
   transform: translateX(-50%);
   width: 100vw;
   height: 100vh;
-  background: url('/src/assets/images/image.svg') center/cover no-repeat;
+  background: url('../../images/image.svg') center/cover no-repeat;
   opacity: 0.4;
   z-index: -1;
 }
