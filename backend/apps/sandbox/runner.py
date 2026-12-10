@@ -6,13 +6,18 @@ NOT a real sandbox. For production run the Django app inside a locked-down conta
 EXEC_WRAPPER="unshare -rn" (no network) or replace `run_code` with a call to Judge0 / Piston / Firecracker.
 """
 import os
-import resource
 import shutil
 import signal
 import subprocess
+import sys
 import tempfile
 import time
 from functools import lru_cache
+
+try:
+    import resource
+except ImportError:
+    resource = None
 
 from django.conf import settings
 
@@ -20,6 +25,7 @@ ALIASES = {"py": "python", "python3": "python", "js": "javascript", "node": "jav
            "kt": "kotlin", "kotlin": "kotlin", "java": "java", "php": "php", "cpp": "cpp",
            "javascript": "javascript", "python": "python"}
 EXT = {"python": "py", "javascript": "js", "cpp": "cpp", "java": "java", "kotlin": "kt", "php": "php"}
+IS_WINDOWS = os.name == "nt"
 
 
 def norm_lang(language):
@@ -40,9 +46,19 @@ def _java_can_compile():
     return None
 
 
+def _python_tool():
+    if IS_WINDOWS:
+        # Avoid the Microsoft Store `python3.exe` alias in WindowsApps
+        p = shutil.which("python")
+        if p and "WindowsApps" not in p:
+            return p
+        return sys.executable
+    return shutil.which("python3") or shutil.which("python")
+
+
 def _tool(lang):
     return {
-        "python": shutil.which("python3") or shutil.which("python"),
+        "python": _python_tool(),
         "javascript": shutil.which("node"),
         "cpp": shutil.which("g++") or shutil.which("clang++"),
         "java": _java_can_compile(),
@@ -62,6 +78,9 @@ def is_available(language):
 
 
 def _limits(lang):
+    if resource is None or IS_WINDOWS:
+        return None
+
     def apply():
         os.setsid()
         resource.setrlimit(resource.RLIMIT_CPU, (settings.EXEC_TIMEOUT + 2, settings.EXEC_TIMEOUT + 2))
@@ -74,8 +93,21 @@ def _limits(lang):
 
 
 def _env(workdir):
-    return {"PATH": os.environ.get("PATH", "/usr/bin:/bin"), "HOME": workdir, "TMPDIR": workdir,
-            "LANG": "C.UTF-8", "PYTHONIOENCODING": "utf-8", "PYTHONDONTWRITEBYTECODE": "1"}
+    env = {
+        "PATH": os.environ.get("PATH", "/usr/bin:/bin"),
+        "HOME": workdir,
+        "TMPDIR": workdir,
+        "LANG": "C.UTF-8",
+        "PYTHONIOENCODING": "utf-8",
+        "PYTHONDONTWRITEBYTECODE": "1",
+    }
+    if IS_WINDOWS:
+        env["TEMP"] = workdir
+        env["TMP"] = workdir
+        for key in ("SYSTEMROOT", "WINDIR", "COMSPEC", "PATHEXT"):
+            if key in os.environ:
+                env[key] = os.environ[key]
+    return env
 
 
 def _exec(cmd, lang, workdir, stdin, timeout):
@@ -83,19 +115,38 @@ def _exec(cmd, lang, workdir, stdin, timeout):
     out_p, err_p = os.path.join(workdir, ".stdout"), os.path.join(workdir, ".stderr")
     start = time.time()
     timed_out = False
+    popen_kwargs = {}
+    if IS_WINDOWS:
+        popen_kwargs["creationflags"] = subprocess.CREATE_NEW_PROCESS_GROUP
+    else:
+        popen_kwargs["preexec_fn"] = _limits(lang)
+
     with open(out_p, "wb") as fo, open(err_p, "wb") as fe:
-        proc = subprocess.Popen(settings.EXEC_WRAPPER + cmd, cwd=workdir, stdin=subprocess.PIPE, stdout=fo, stderr=fe,
-                                env=_env(workdir), preexec_fn=_limits(lang))
+        proc = subprocess.Popen(
+            settings.EXEC_WRAPPER + cmd,
+            cwd=workdir,
+            stdin=subprocess.PIPE,
+            stdout=fo,
+            stderr=fe,
+            env=_env(workdir),
+            **popen_kwargs,
+        )
         try:
             proc.communicate(stdin.encode(), timeout=timeout)
         except subprocess.TimeoutExpired:
             timed_out = True
-            try:
-                os.killpg(proc.pid, signal.SIGKILL)
-            except ProcessLookupError:
-                pass
+            if IS_WINDOWS:
+                try:
+                    subprocess.run(["taskkill", "/F", "/T", "/PID", str(proc.pid)], capture_output=True, timeout=5)
+                except Exception:
+                    proc.kill()
+            else:
+                try:
+                    os.killpg(proc.pid, signal.SIGKILL)
+                except ProcessLookupError:
+                    pass
             proc.communicate()
-        except BrokenPipeError:
+        except OSError:
             proc.wait()
     ms = int((time.time() - start) * 1000)
     cap = settings.EXEC_MAX_OUTPUT
@@ -155,8 +206,9 @@ class Program:
         elif L == "php":
             self.run_cmd = [tool, fname]
         elif L == "cpp":
-            self._compile([tool, "-O1", "-std=c++17", fname, "-o", "main"])
-            self.run_cmd = ["./main"]
+            out_bin = "main.exe" if IS_WINDOWS else "main"
+            self._compile([tool, "-O1", "-std=c++17", fname, "-o", out_bin])
+            self.run_cmd = [os.path.join(w, out_bin) if IS_WINDOWS else "./main"]
         elif L == "java":
             if tool == "javac":
                 self._compile(["javac", fname])
