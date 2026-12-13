@@ -43,7 +43,7 @@ def lecture_markdown(chapter, level="Beginner", english="standard"):
     lines = [f"# {chapter.title}", "", c["summary"], "", "## What you will learn", ""]
     lines += [f"- {t}" for t in c["topics"]]
     lines += ["", "## Key ideas", ""]
-    lines += [f"**{t}** is {d}." for t, d in c["glossary"]]
+    lines += [f"- **{t}** is {d}." for t, d in c["glossary"]]
     lines += ["", f"## Example in {chapter.course.name}", "", f"```{lang}", code, "```", "", "Running this program prints:", "", "```text", out, "```", ""]
     lines += ["## Read it step by step", "",
               "1. Read the code from top to bottom, one line at a time.",

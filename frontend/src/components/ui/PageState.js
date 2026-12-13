@@ -1,18 +1,18 @@
 import React from 'react';
 
 export function Spinner({ label = 'Loading…' }) {
-  return <div className="cm-spinner" role="status"><span className="cm-spinner-dot" />{label}</div>;
+  return <div className="spinner" role="status"><span className="spinner-dot" aria-hidden="true" />{label}</div>;
 }
 
-/** Shows loading / error, otherwise renders nothing (callers render their content when `ok`). */
-export function PageState({ loading, error, onRetry, dark = false, label }) {
+/** Renders loading / error; renders nothing otherwise (callers render their content when data is ready). */
+export function PageState({ loading, error, onRetry, label }) {
   if (!loading && !error) return null;
   return (
-    <div className={`cm-state ${dark ? 'cm-state-dark' : ''}`}>
+    <div className="state">
       {loading ? <Spinner label={label} /> : (
         <>
-          <p className="cm-error-text">{error}</p>
-          {onRetry && <button className="cm-btn" onClick={onRetry}>Try again</button>}
+          <p className="error-text" role="alert">{error}</p>
+          {onRetry && <button className="btn btn-secondary" onClick={onRetry}>Try again</button>}
         </>
       )}
     </div>

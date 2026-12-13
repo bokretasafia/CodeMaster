@@ -15,7 +15,7 @@ const loadGis = () => {
   return gisPromise;
 };
 
-/** "Sign in with Google": the official GIS button when GOOGLE_CLIENT_ID is configured, the styled placeholder otherwise. */
+/** "Continue with Google": the official GIS button when GOOGLE_CLIENT_ID is configured, a plain button otherwise. */
 export default function GoogleButton({ label, onSuccess, onError }) {
   const { loginWithGoogle } = useAuth();
   const box = useRef(null);
@@ -31,14 +31,14 @@ export default function GoogleButton({ label, onSuccess, onError }) {
           try { onSuccess(await loginWithGoogle(credential)); } catch (e) { onError(errorMessage(e, 'Google sign-in failed.')); }
         },
       });
-      window.google.accounts.id.renderButton(box.current, { theme: 'outline', size: 'large', text: label.includes('up') ? 'signup_with' : 'signin_with', width: 320 });
+      window.google.accounts.id.renderButton(box.current, { theme: 'filled_black', size: 'large', text: label.includes('up') ? 'signup_with' : 'signin_with', width: 320 });
     }).catch(() => onError('Could not load Google sign-in.'));
   }, [clientId, label, loginWithGoogle, onSuccess, onError]);
 
-  if (clientId) return <div className="cm-google" ref={box} />;
+  if (clientId) return <div className="google-slot" ref={box} />;
   return (
-    <button type="button" className="google-btn" onClick={() => onError('Google sign-in is not configured on this server (set GOOGLE_CLIENT_ID).')}>
-      <FcGoogle className="google-icon" />{label}
+    <button type="button" className="btn btn-secondary btn-block" onClick={() => onError('Google sign-in is not configured on this server (set GOOGLE_CLIENT_ID).')}>
+      <FcGoogle aria-hidden="true" />{label}
     </button>
   );
 }

@@ -1,57 +1,45 @@
 import React from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import {
+  LuBot, LuBriefcase, LuBug, LuChartLine, LuGauge, LuGlobe, LuGraduationCap, LuLayoutDashboard, LuLibrary, LuLogOut, LuRoute,
+  LuSettings, LuTarget, LuTerminal, LuTrophy, LuUser, LuUsers, LuFileText, LuBookOpen,
+} from 'react-icons/lu';
+import { NavLink, useNavigate } from 'react-router-dom';
 import defaultAvatar from '../../assets/images/profile.jpg';
 import { useAuth } from '../../context/AuthContext';
 
-const ITEMS = [
-  { path: '/profile', icon: '📊', label: 'Profile' },
-  { path: '/dashboard', icon: '📈', label: 'Dashboard' },
-  { path: '/learning-path', icon: '🗺️', label: 'Learning Path' },
-  { path: '/tutor', icon: '🤖', label: 'AI Tutor' },
-  { path: '/challenges', icon: '🎯', label: 'Challenges' },
-  { path: '/playground', icon: '💻', label: 'Playground' },
-  { path: '/tools', icon: '🧰', label: 'All Tools' },
-  { path: '/leaderboard', icon: '🏅', label: 'Leaderboard' },
-  { path: '/progress', icon: '📉', label: 'Progress Report' },
-  { path: '/settings', icon: '⚙️', label: 'Settings' },
+const GROUPS = [
+  { title: 'Learn', items: [
+    ['/dashboard', 'Dashboard', LuLayoutDashboard], ['/courses', 'Courses', LuBookOpen], ['/learning-path', 'Learning path', LuRoute],
+    ['/tutor', 'AI tutor', LuBot], ['/resources', 'Articles', LuFileText]] },
+  { title: 'Practice', items: [
+    ['/challenges', 'Challenges', LuTarget], ['/playground', 'Playground', LuTerminal], ['/debugger', 'Debugger', LuBug],
+    ['/optimizer', 'Optimizer', LuGauge], ['/pair', 'Pair programming', LuUsers], ['/interview', 'Interview prep', LuBriefcase], ['/api-tools', 'API and SQL lab', LuGlobe]] },
+  { title: 'You', items: [
+    ['/progress', 'Progress report', LuChartLine], ['/leaderboard', 'Leaderboard', LuTrophy], ['/profile', 'Profile', LuUser], ['/settings', 'Settings', LuSettings]] },
 ];
 
-const Sidebar = () => {
-  const navigate = useNavigate();
-  const { pathname } = useLocation();
+export default function Sidebar() {
   const { user, logout } = useAuth();
-  const items = user?.is_mentor ? [...ITEMS.slice(0, 9), { path: '/mentor', icon: '🎓', label: 'Mentor' }, ITEMS[9]] : ITEMS;
-  const active = (p) => pathname === p || (p !== '/' && pathname.startsWith(`${p}/`));
-
+  const navigate = useNavigate();
+  const groups = user?.is_mentor ? [...GROUPS, { title: 'Mentor', items: [['/mentor', 'Mentor dashboard', LuGraduationCap]] }] : GROUPS;
   return (
-    <div className="sidebar">
-      <div className="sidebar-header">
-        <div className="user-profile" onClick={() => navigate('/profile')}>
-          <img src={user?.avatar_url || defaultAvatar} alt="Profile" className="avatar" />
-          <div className="user-info">
-            <h3>{user?.username || 'Guest'}</h3>
-            <p>{user ? `${user.xp} XP · 🔥 ${user.current_streak}` : 'User Profile'}</p>
+    <aside className="sidebar" id="app-sidebar" aria-label="Main">
+      <NavLink to="/dashboard" className="sidebar-brand"><span className="brand-mark" aria-hidden="true"><LuLibrary /></span>CodeMaster</NavLink>
+      <nav className="sidebar-scroll" aria-label="Primary">
+        {groups.map((g) => (
+          <div className="nav-group" key={g.title}>
+            <div className="nav-group-title" id={`grp-${g.title}`}>{g.title}</div>
+            <div role="group" aria-labelledby={`grp-${g.title}`}>
+              {g.items.map(([to, label, Icon]) => <NavLink key={to} to={to} className="nav-item"><Icon aria-hidden="true" />{label}</NavLink>)}
+            </div>
           </div>
-          <span className="dropdown-arrow">▼</span>
-        </div>
-      </div>
-      <nav className="sidebar-menu">
-        <ul className="cm-sidebar-list">
-          {items.map((it) => (
-            <li key={it.path} className={active(it.path) ? 'active' : ''} onClick={() => navigate(it.path)}>
-              <span className="icon">{it.icon}</span>
-              <span className="menu-text">{it.label}</span>
-            </li>
-          ))}
-        </ul>
-        <div className="menu-footer">
-          <li className="logout-item" onClick={async () => { await logout(); navigate('/login'); }}>
-            <span className="icon">🚪</span>
-            <span className="menu-text">Log out</span>
-          </li>
-        </div>
+        ))}
       </nav>
-    </div>
+      <div className="sidebar-user">
+        <img className="avatar" src={user?.avatar_url || defaultAvatar} alt="" />
+        <div className="sidebar-user-info"><b>{user?.username}</b><span>{user?.programming_level}</span></div>
+        <button className="icon-btn" aria-label="Log out" title="Log out" onClick={async () => { await logout(); navigate('/login'); }}><LuLogOut /></button>
+      </div>
+    </aside>
   );
-};
-export default Sidebar;
+}

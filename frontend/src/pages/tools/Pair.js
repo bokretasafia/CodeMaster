@@ -1,11 +1,11 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { LuArrowLeftRight, LuHand, LuPlay, LuSend } from 'react-icons/lu';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { pair } from '../../api';
-import { errorMessage } from '../../api/client';
-import { WS_URL, tokens } from '../../api/client';
+import { errorMessage, WS_URL, tokens } from '../../api/client';
 import CodeEditor from '../../components/editor/CodeEditor';
 import OutputPanel from '../../components/editor/OutputPanel';
-import AppShell from '../../components/layout/AppShell';
+import AppLayout from '../../components/layout/AppLayout';
 import { useNotify } from '../../context/NotifyContext';
 import useAsync from '../../hooks/useAsync';
 import { LANGUAGES } from '../../utils/format';
@@ -19,29 +19,36 @@ export function PairLobby() {
   const create = async () => { try { const r = await pair.create({ language: lang }); navigate(`/pair/${r.code}`); } catch (e) { toast(errorMessage(e), 'error', 6000); } };
   const join = async (e) => { e.preventDefault(); try { const r = await pair.join(code.trim()); navigate(`/pair/${r.code}`); } catch (ex) { toast(errorMessage(ex), 'error'); } };
   return (
-    <AppShell title="Pair Programming" subtitle="Code together in real time. One person drives, the other navigates — swap whenever you like.">
-      <div className="cm-two">
-        <section className="cm-card"><h2 className="cm-h2">Start a session</h2>
-          <div className="cm-row"><select className="cm-select" value={lang} onChange={(e) => setLang(e.target.value)} aria-label="Language">{LANGUAGES.map((l) => <option key={l.key} value={l.key}>{l.label}</option>)}</select>
-            <button className="cm-btn" onClick={create}>Create room</button></div>
-          <p className="cm-muted">You'll get a 6-character code to share with your partner.</p></section>
-        <section className="cm-card"><h2 className="cm-h2">Join with a code</h2>
-          <form className="cm-row" onSubmit={join}><input className="cm-input cm-code-input" value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} maxLength={6} placeholder="ABC123" aria-label="Room code" />
-            <button className="cm-btn" disabled={code.length !== 6}>Join</button></form></section>
+    <AppLayout title="Pair programming" subtitle="Code together in real time. One person drives, the other navigates, and you can swap whenever you like." back={{ to: '/tools', label: 'All tools' }} documentTitle="Pair programming">
+      <div className="grid-2" style={{ '--gap': '1.5rem' }}>
+        <section className="panel stack">
+          <h2 className="panel-title">Start a session</h2>
+          <div className="field"><label htmlFor="pl">Language</label><select id="pl" className="select" value={lang} onChange={(e) => setLang(e.target.value)}>{LANGUAGES.map((l) => <option key={l.key} value={l.key}>{l.label}</option>)}</select></div>
+          <div><button className="btn" onClick={create}>Create room</button></div>
+          <p className="hint">You get a 6-character code to share with your partner.</p>
+        </section>
+        <section className="panel stack">
+          <h2 className="panel-title">Join with a code</h2>
+          <form className="stack" onSubmit={join}>
+            <div className="field"><label htmlFor="rc">Room code</label><input id="rc" className="input code-input" value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} maxLength={6} placeholder="ABC123" /></div>
+            <div><button className="btn" disabled={code.length !== 6}>Join room</button></div>
+          </form>
+        </section>
       </div>
-      <h2 className="cm-h2">My open rooms</h2>
-      <ul className="cm-links">{(rooms.data || []).map((r) => <li key={r.code}><a href={`/pair/${r.code}`} onClick={(e) => { e.preventDefault(); navigate(`/pair/${r.code}`); }}><b>{r.code}</b></a> — {r.language}, {r.participants.join(' & ')}</li>)}
-        {rooms.data?.length === 0 && <li className="cm-muted">No open rooms.</li>}</ul>
-    </AppShell>
+      <h2 className="section-h mt-6">My open rooms</h2>
+      <ul className="rows panel" role="list" style={{ padding: '0 1rem' }}>
+        {(rooms.data || []).map((r) => <li key={r.code}><Link className="row-link" to={`/pair/${r.code}`}><b className="mono">{r.code}</b><span className="grow muted">{r.language} with {r.participants.join(' and ')}</span></Link></li>)}
+        {rooms.data?.length === 0 && <li className="muted">No open rooms.</li>}
+      </ul>
+    </AppLayout>
   );
 }
 
 export function PairRoom() {
   const { code } = useParams();
-  const navigate = useNavigate();
   const { toast } = useNotify();
   const ws = useRef(null);
-  const [st, setSt] = useState(null);       // {me, driver, participants, language, host}
+  const [st, setSt] = useState(null);
   const [text, setText] = useState('');
   const [chat, setChat] = useState([]);
   const [msg, setMsg] = useState('');
@@ -50,8 +57,7 @@ export function PairRoom() {
   const [request, setRequest] = useState(null);
   const lastSent = useRef(0);
   const timer = useRef(null);
-  const logEnd = useRef(null);
-
+  const logRef = useRef(null);
   const send = useCallback((o) => { if (ws.current?.readyState === 1) ws.current.send(JSON.stringify(o)); }, []);
 
   useEffect(() => {
@@ -73,50 +79,53 @@ export function PairRoom() {
     };
     return () => { clearTimeout(timer.current); sock.close(); };
   }, [code, toast]);
-  useEffect(() => { logEnd.current?.scrollIntoView({ block: 'nearest' }); }, [chat]);
+  useEffect(() => { if (logRef.current) logRef.current.scrollTop = logRef.current.scrollHeight; }, [chat]);
 
   const isDriver = st && st.driver === st.me;
   const other = st?.participants.find((p) => p.id !== st.me);
+  const driverName = st?.participants.find((p) => p.id === st.driver)?.username || 'Your partner';
   const onChange = (v) => {
-    setText(v);
-    clearTimeout(timer.current);
+    setText(v); clearTimeout(timer.current);
     const wait = Math.max(0, 120 - (Date.now() - lastSent.current));
     timer.current = setTimeout(() => { lastSent.current = Date.now(); send({ type: 'code', code: v }); }, wait);
   };
   const submitChat = (e) => { e.preventDefault(); if (msg.trim()) { send({ type: 'chat', text: msg }); setMsg(''); } };
+  const back = { to: '/pair', label: 'Pair programming' };
 
   if (['denied', 'unauthorized'].includes(status)) {
-    return <AppShell title="Pair Programming"><p className="cm-error-text">{status === 'denied' ? 'This room is full, closed or does not exist.' : 'Please log in again.'}</p><button className="cm-btn" onClick={() => navigate('/pair')}>Back to lobby</button></AppShell>;
+    return <AppLayout title="Pair programming" back={back}><p className="error-text">{status === 'denied' ? 'This room is full, closed or does not exist.' : 'Please log in again.'}</p><Link className="btn mt-4" to="/pair">Back to the lobby</Link></AppLayout>;
   }
   return (
-    <AppShell title={`Room ${code}`} subtitle={other ? `Pairing with ${other.username}` : 'Waiting for your partner… share this code'} wide
-      actions={<><span className={`cm-badge ${status === 'connected' ? '' : 'cm-badge-warn'}`}>{status}</span><button className="cm-btn cm-btn-ghost" onClick={() => navigate('/pair')}>Leave</button></>}>
+    <AppLayout
+      title={`Room ${code}`} subtitle={other ? `Pairing with ${other.username}` : 'Waiting for your partner. Share this code with them.'} width="wide" back={back} documentTitle={`Room ${code}`}
+      actions={<span className={`badge ${status === 'connected' ? 'badge-ok' : 'badge-warn'}`}>{status}</span>}
+    >
       {st && (
         <>
-          <div className="cm-row">
-            <span className="cm-badge">{isDriver ? '⌨️ You are the driver' : `👀 ${st.participants.find((p) => p.id === st.driver)?.username || 'Partner'} is driving`}</span>
-            <select className="cm-select" value={st.language} disabled={!isDriver} onChange={(e) => send({ type: 'language', language: e.target.value })} aria-label="Language">{LANGUAGES.map((l) => <option key={l.key} value={l.key}>{l.label}</option>)}</select>
-            <button className="cm-btn" onClick={() => send({ type: 'run' })}>▶ Run for both</button>
-            {!isDriver && <button className="cm-btn cm-btn-ghost" onClick={() => { send({ type: 'request_control' }); toast('Control requested'); }}>✋ Request control</button>}
-            {isDriver && other && <button className="cm-btn cm-btn-ghost" onClick={() => send({ type: 'pass_control', to: other.id })}>⇄ Pass control to {other.username}</button>}
-            {st.exercise && <span className="cm-muted">Task: {st.exercise.name}</span>}
+          <div className="cluster">
+            <span className="badge badge-accent">{isDriver ? 'You are the driver' : `${driverName} is driving`}</span>
+            <select className="select lang-select" value={st.language} disabled={!isDriver} onChange={(e) => send({ type: 'language', language: e.target.value })} aria-label="Language">{LANGUAGES.map((l) => <option key={l.key} value={l.key}>{l.label}</option>)}</select>
+            <button className="btn" onClick={() => send({ type: 'run' })}><LuPlay aria-hidden="true" />Run for both</button>
+            {!isDriver && <button className="btn btn-secondary" onClick={() => { send({ type: 'request_control' }); toast('Control requested'); }}><LuHand aria-hidden="true" />Request control</button>}
+            {isDriver && other && <button className="btn btn-secondary" onClick={() => send({ type: 'pass_control', to: other.id })}><LuArrowLeftRight aria-hidden="true" />Pass control to {other.username}</button>}
           </div>
-          {request && isDriver && <div className="cm-note">✋ {request.username} wants to drive. <button className="cm-btn" onClick={() => send({ type: 'pass_control', to: request.from })}>Hand over</button></div>}
-          <div className="cm-split">
-            <div className="cm-grow">
+          {st.exercise && <p className="muted mt-4">Task: {st.exercise.name}</p>}
+          {request && isDriver && <div className="callout callout-warn mt-4 cluster">{request.username} wants to drive. <button className="btn btn-sm" onClick={() => send({ type: 'pass_control', to: request.from })}>Hand over</button></div>}
+          <div className="split mt-4">
+            <div className="grow stack">
               <CodeEditor value={text} onChange={onChange} language={st.language} readOnly={!isDriver} minHeight={320} onRun={() => send({ type: 'run' })} />
               <OutputPanel result={out} />
             </div>
-            <aside className="cm-card cm-pair-chat">
-              <b>Chat</b>
-              <div className="cm-chat-log cm-pair-log">{chat.map((c, i) => <div key={i} className={`cm-msg ${c.user_id === st.me ? 'cm-msg-user' : 'cm-msg-assistant'}`}><small>{c.user}</small><p>{c.text}</p></div>)}<div ref={logEnd} /></div>
-              <form className="cm-row" onSubmit={submitChat}><input className="cm-input cm-grow" value={msg} onChange={(e) => setMsg(e.target.value)} maxLength={500} placeholder="Message…" aria-label="Chat message" /><button className="cm-btn">Send</button></form>
+            <aside className="panel pair-chat" aria-label="Chat">
+              <h2 className="panel-title">Chat</h2>
+              <div className="cm-chat-log pair-log" ref={logRef}>{chat.map((c, i) => <div key={i} className={`cm-msg ${c.user_id === st.me ? 'cm-msg-user' : 'cm-msg-assistant'}`}><small>{c.user}</small><p>{c.text}</p></div>)}</div>
+              <form className="cluster mt-4" style={{ flexWrap: 'nowrap' }} onSubmit={submitChat}><input className="input grow" value={msg} onChange={(e) => setMsg(e.target.value)} maxLength={500} placeholder="Message" aria-label="Chat message" /><button className="btn icon-send" aria-label="Send message"><LuSend aria-hidden="true" /></button></form>
             </aside>
           </div>
         </>
       )}
       {!st && status === 'connecting' && <p>Connecting…</p>}
-      {status === 'disconnected' && <p className="cm-error-text">Connection lost. <button className="cm-btn" onClick={() => window.location.reload()}>Reconnect</button></p>}
-    </AppShell>
+      {status === 'disconnected' && <p className="error-text">Connection lost. <button className="btn btn-secondary" onClick={() => window.location.reload()}>Reconnect</button></p>}
+    </AppLayout>
   );
 }

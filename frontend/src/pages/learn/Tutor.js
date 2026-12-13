@@ -1,26 +1,23 @@
 import React, { useEffect, useState } from 'react';
+import { LuRefreshCw } from 'react-icons/lu';
 import { ai } from '../../api';
 import ChatPanel from '../../components/chat/ChatPanel';
-import AppShell from '../../components/layout/AppShell';
+import AppLayout from '../../components/layout/AppLayout';
 
-/** Free-form AI tutor: previous conversations on the left, chat on the right. */
 export default function Tutor() {
   const [sessions, setSessions] = useState([]);
   const [key, setKey] = useState(0);
   useEffect(() => { ai.sessions({ kind: 'tutor' }).then(setSessions).catch(() => {}); }, [key]);
   return (
-    <AppShell title="AI Tutor" subtitle="Ask coding questions, get explanations, examples and hints — adapted to your level.">
-      <div className="cm-split">
-        <aside className="cm-card cm-history">
-          <b>Recent chats</b>
-          {sessions.length === 0 && <p className="cm-muted">No chats yet.</p>}
-          <ul>{sessions.map((s) => <li key={s.id}>{s.title}</li>)}</ul>
+    <AppLayout title="AI tutor" subtitle="Ask coding questions and get explanations, examples and hints that match your level." documentTitle="AI tutor" width="wide">
+      <div className="split">
+        <aside className="panel side-list" aria-label="Recent chats">
+          <h2 className="panel-title">Recent chats</h2>
+          {sessions.length === 0 ? <p className="muted">No chats yet.</p> : <ul className="rows" role="list">{sessions.map((s) => <li key={s.id}>{s.title}</li>)}</ul>}
+          <button className="btn btn-quiet btn-sm mt-4" onClick={() => setKey(key + 1)}><LuRefreshCw aria-hidden="true" />Refresh</button>
         </aside>
-        <div className="cm-grow">
-          <ChatPanel key={key} height={560} suggestions={['What is the difference between a list and a dictionary?', 'Explain recursion with an example', 'How do I read input in Java?', 'What is Big-O?']} />
-          <button className="cm-btn cm-btn-ghost" onClick={() => setKey(key + 1)}>↻ Refresh history</button>
-        </div>
+        <div className="grow"><ChatPanel key={key} height={600} suggestions={['What is the difference between a list and a dictionary?', 'Explain recursion with an example', 'How do I read input in Java?', 'What is Big-O?']} /></div>
       </div>
-    </AppShell>
+    </AppLayout>
   );
 }

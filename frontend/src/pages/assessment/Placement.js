@@ -1,10 +1,10 @@
 import React from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { assessment, courses } from '../../api';
-import Navbar from '../../components/layout/Navbar';
+import AppLayout from '../../components/layout/AppLayout';
 import { PageState } from '../../components/ui/PageState';
 import useAsync from '../../hooks/useAsync';
-import useDocumentTitle from '../../hooks/useDocumentTitle';
+import { CourseGlyph } from '../courses/CourseLibrary';
 import QuizView from './QuizView';
 
 /** Skill assessment: pick a language (if not given), take the quiz, get a level + recommended chapter. */
@@ -12,31 +12,36 @@ export default function Placement() {
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
   const slug = params.get('course');
-  useDocumentTitle('Skill assessment');
   const list = useAsync(() => (slug ? Promise.resolve(null) : courses.list()), [slug]);
   const quiz = useAsync(() => (slug ? assessment.placement(slug) : Promise.resolve(null)), [slug]);
 
   if (!slug) {
     return (
-      <div className="app"><Navbar />
-        <PageState loading={list.loading} error={list.error} onRetry={list.reload} dark />
+      <AppLayout title="Find your level" subtitle="Choose a language. A short quiz places you at the right chapter." back={{ to: '/dashboard', label: 'the dashboard' }} documentTitle="Skill assessment">
+        <PageState loading={list.loading} error={list.error} onRetry={list.reload} />
         {list.data && (
-          <div className="courses-container">
-            <h1 className="cm-center-title">Which language do you want to be assessed in?</h1>
-            <div className="courses-page">
+          <>
+            <div className="grid-auto" style={{ '--min': '15rem' }}>
               {list.data.map((c) => (
-                <div key={c.slug} className="course-card" role="button" tabIndex={0} onClick={() => setParams({ course: c.slug })} onKeyDown={(e) => e.key === 'Enter' && setParams({ course: c.slug })}>
-                  <div className="card-content"><div className="title">{c.name}</div><p className="description">A short quiz finds your level and a good chapter to start with.</p></div>
-                </div>
+                <button key={c.slug} className="panel pick-card" onClick={() => setParams({ course: c.slug })}>
+                  <CourseGlyph slug={c.slug} name={c.name} /><b>{c.name}</b><span className="muted">{c.chapters_count} chapters</span>
+                </button>
               ))}
             </div>
-            <p className="cm-center-note"><a href="/dashboard" onClick={(e) => { e.preventDefault(); navigate('/dashboard'); }}>Skip for now</a></p>
-          </div>
+            <p className="mt-5"><Link to="/dashboard">Skip for now</Link></p>
+          </>
         )}
-      </div>
+      </AppLayout>
     );
   }
-  if (quiz.loading || quiz.error) return <div className="app"><Navbar /><PageState loading={quiz.loading} error={quiz.error} onRetry={quiz.reload} dark label="Preparing your quiz…" /></div>;
-  return <QuizView quiz={quiz.data} title="QUIZ for Level Determination" doneLabel="Start learning"
-    onDone={(r) => navigate(r.recommended_chapter_id ? `/courses/${r.course_slug}/${r.recommended_chapter_id}` : '/dashboard')} />;
+  if (quiz.loading || quiz.error) {
+    return <AppLayout title="QUIZ for Level Determination" back={{ to: '/assessment', label: 'language choice' }}><PageState loading={quiz.loading} error={quiz.error} onRetry={quiz.reload} label="Preparing your quiz…" /></AppLayout>;
+  }
+  return (
+    <QuizView
+      quiz={quiz.data} title="QUIZ for Level Determination" subtitle={`${quiz.data.course.name}: about ten minutes. It sets your level and your starting chapter.`}
+      doneLabel="Start learning" back={{ to: '/assessment', label: 'language choice' }}
+      onDone={(r) => navigate(r.recommended_chapter_id ? `/courses/${r.course_slug}/${r.recommended_chapter_id}` : '/dashboard')}
+    />
+  );
 }

@@ -1,3 +1,10 @@
+import cppIcon from '../assets/images/cpp.png';
+import javaIcon from '../assets/images/java.png';
+import jsIcon from '../assets/images/javascript.png';
+import kotlinIcon from '../assets/images/kotlin.png';
+import pythonIcon from '../assets/images/python.png';
+
+export const LANG_ICONS = { python: pythonIcon, javascript: jsIcon, java: javaIcon, cpp: cppIcon, kotlin: kotlinIcon };
 export const LEVELS = ['Beginner', 'Intermediate', 'Advanced'];
 export const LANGUAGES = [
   { key: 'python', label: 'Python' }, { key: 'javascript', label: 'JavaScript' }, { key: 'java', label: 'Java' },

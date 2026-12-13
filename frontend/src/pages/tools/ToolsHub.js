@@ -1,35 +1,46 @@
 import React from 'react';
-import { useNavigate } from 'react-router-dom';
-import AppShell from '../../components/layout/AppShell';
+import { LuBot, LuBriefcase, LuBug, LuChartLine, LuClipboardCheck, LuFileText, LuGauge, LuGlobe, LuGraduationCap, LuRoute, LuTarget, LuTerminal, LuTrophy, LuUsers } from 'react-icons/lu';
+import { Link } from 'react-router-dom';
+import AppLayout from '../../components/layout/AppLayout';
 import { useAuth } from '../../context/AuthContext';
 
-const TOOLS = [
-  ['/learning-path', '🗺️', 'Learning Path', 'A roadmap for your goal, with your progress on each step.'],
-  ['/tutor', '🤖', 'AI Tutor', 'Chat with an AI that explains concepts and gives hints.'],
-  ['/challenges', '🎯', 'Personalised Challenges', 'Daily and weekly tasks that target your weak spots.'],
-  ['/debugger', '🐞', 'Error Debugger', 'Run broken code and get the errors explained and fixed.'],
-  ['/playground', '💻', 'Coding Playground', 'Write, run and save snippets in six languages.'],
-  ['/pair', '🤝', 'Pair Programming', 'Code with a friend in real time with chat.'],
-  ['/leaderboard', '🏅', 'Leaderboard & Streaks', 'Points, daily streaks and rankings.'],
-  ['/optimizer', '⚡', 'Code Optimizer', 'Efficiency, readability and best-practice review.'],
-  ['/interview', '💼', 'Interview Prep', 'Timed coding tests with hidden test cases.'],
-  ['/api-tools', '🌐', 'API & SQL Lab', 'Test HTTP APIs, practise SQL and explore libraries.'],
-  ['/resources', '📄', 'Resources', 'Articles on debugging, algorithms, tools and careers.'],
-  ['/assessment', '📝', 'Skill Assessment', 'A short quiz that finds your level.'],
-  ['/progress', '📉', 'Progress Report', 'Detailed analytics of your learning.'],
+const GROUPS = [
+  ['Guidance', [
+    ['/learning-path', LuRoute, 'Learning path', 'A roadmap for your goal, with your progress on each step.'],
+    ['/tutor', LuBot, 'AI tutor', 'Ask coding questions and get explanations and hints.'],
+    ['/assessment', LuClipboardCheck, 'Skill assessment', 'A short quiz that finds your level.']]],
+  ['Practice', [
+    ['/challenges', LuTarget, 'Personalised challenges', 'Daily and weekly tasks that target your weak spots.'],
+    ['/playground', LuTerminal, 'Coding playground', 'Write, run and save snippets in six languages.'],
+    ['/debugger', LuBug, 'Error debugger', 'Run broken code and get the errors explained.'],
+    ['/optimizer', LuGauge, 'Code optimizer', 'Efficiency, readability and best-practice review.']]],
+  ['Work with others and prepare', [
+    ['/pair', LuUsers, 'Pair programming', 'Code with a friend in real time, with chat.'],
+    ['/interview', LuBriefcase, 'Interview prep', 'Timed coding tests with hidden test cases.'],
+    ['/api-tools', LuGlobe, 'API and SQL lab', 'Test HTTP APIs, practise SQL, explore libraries.']]],
+  ['Progress and reading', [
+    ['/progress', LuChartLine, 'Progress report', 'Detailed analytics of your learning.'],
+    ['/leaderboard', LuTrophy, 'Leaderboard and streaks', 'Points, daily streaks and rankings.'],
+    ['/resources', LuFileText, 'Articles', 'Debugging, algorithms, tools and careers.']]],
 ];
 
 export default function ToolsHub() {
-  const navigate = useNavigate();
   const { user } = useAuth();
-  const items = user?.is_mentor ? [...TOOLS, ['/mentor', '🎓', 'Mentor Dashboard', 'Student overview and exercise moderation.']] : TOOLS;
+  const groups = user?.is_mentor ? [...GROUPS, ['Mentor', [['/mentor', LuGraduationCap, 'Mentor dashboard', 'Student overview and exercise moderation.']]]] : GROUPS;
   return (
-    <AppShell title="All Tools" subtitle="Everything CodeMaster offers beyond the courses.">
-      <div className="cm-grid">
-        {items.map(([path, icon, name, desc]) => (
-          <button key={path} className="cm-card cm-tool" onClick={() => navigate(path)}><span className="cm-tool-icon">{icon}</span><b>{name}</b><span>{desc}</span></button>
+    <AppLayout title="All tools" subtitle="Everything CodeMaster offers beyond the courses." documentTitle="All tools">
+      <div className="stack" style={{ '--gap': '2rem' }}>
+        {groups.map(([title, items]) => (
+          <section key={title}>
+            <h2 className="section-h">{title}</h2>
+            <div className="grid-auto" style={{ '--min': '16rem' }}>
+              {items.map(([to, Icon, name, desc]) => (
+                <Link key={to} to={to} className="tool-tile"><Icon aria-hidden="true" /><div><b>{name}</b><p className="muted">{desc}</p></div></Link>
+              ))}
+            </div>
+          </section>
         ))}
       </div>
-    </AppShell>
+    </AppLayout>
   );
 }

@@ -10,9 +10,10 @@ export default function ChatPanel({ chapterId, exerciseId, getCode, language, he
   const [sessionId, setSessionId] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const end = useRef(null);
+  const logRef = useRef(null);
 
-  useEffect(() => { end.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }, [messages, busy]);
+  // scroll only the chat log itself, never the page
+  useEffect(() => { if (logRef.current && (messages.length || busy)) logRef.current.scrollTop = logRef.current.scrollHeight; }, [messages, busy]);
 
   // restore the latest chapter conversation
   useEffect(() => {
@@ -43,32 +44,31 @@ export default function ChatPanel({ chapterId, exerciseId, getCode, language, he
 
   return (
     <div className="cm-chat" style={{ height }}>
-      <div className="cm-chat-log" aria-live="polite">
+      <div className="cm-chat-log" aria-live="polite" ref={logRef}>
         {messages.length === 0 && (
           <div className="cm-chat-empty">
             <p>{greeting || 'Ask me anything about this topic — concepts, errors, or hints for your code.'}</p>
-            <div className="cm-chips">{suggestions.map((s) => <button key={s} className="cm-chip" onClick={() => send(s)}>{s}</button>)}</div>
+            <div className="chips">{suggestions.map((s) => <button key={s} className="chip" onClick={() => send(s)}>{s}</button>)}</div>
           </div>
         )}
         {messages.map((m, i) => (
           <div key={i} className={`cm-msg cm-msg-${m.role}`}>
             {m.role === 'assistant' ? <Markdown content={m.content} /> : <p>{m.content}</p>}
-            {m.offline && <span className="cm-badge cm-badge-warn">offline tutor</span>}
+            {m.offline && <span className="badge badge-warn">offline tutor</span>}
           </div>
         ))}
         {busy && <div className="cm-msg cm-msg-assistant cm-typing"><span /><span /><span /></div>}
-        <div ref={end} />
       </div>
-      {error && <div className="cm-error-text cm-chat-err">{error}</div>}
+      {error && <div className="error-text chat-err">{error}</div>}
       <div className="cm-chat-input">
         <textarea
-          value={text} rows={2} placeholder="Type your question… (Enter to send, Shift+Enter for a new line)" maxLength={4000}
+          value={text} rows={2} placeholder="Ask a question" maxLength={4000}
           onChange={(e) => setText(e.target.value)}
           onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } }}
         />
         <div className="cm-chat-actions">
-          <button className="cm-btn" onClick={() => send()} disabled={busy || !text.trim()}>Send</button>
-          {messages.length > 0 && <button className="cm-btn cm-btn-ghost" onClick={reset}>New chat</button>}
+          <button className="btn" onClick={() => send()} disabled={busy || !text.trim()}>Send</button>
+          {messages.length > 0 && <button className="btn btn-secondary" onClick={reset}>New chat</button>}
         </div>
       </div>
     </div>

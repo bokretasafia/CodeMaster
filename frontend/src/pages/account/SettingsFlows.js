@@ -1,12 +1,11 @@
 import React, { useState } from 'react';
+import { LuCircleCheck } from 'react-icons/lu';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { auth } from '../../api';
 import { errorMessage } from '../../api/client';
-import ForgotModal from '../../components/ui/ForgotModal';
-import Navbar from '../../components/layout/NavbarProfile';
-import Sidebar from '../../components/layout/Sidebar';
+import AppLayout from '../../components/layout/AppLayout';
+import FormCard from '../../components/ui/FormCard';
 import { useAuth } from '../../context/AuthContext';
-import useDocumentTitle from '../../hooks/useDocumentTitle';
 
 const useForm = (initial) => {
   const [v, setV] = useState(initial);
@@ -14,8 +13,11 @@ const useForm = (initial) => {
   const [loading, setLoading] = useState(false);
   return { v, set: (k) => (e) => setV({ ...v, [k]: e.target.value }), msg, setMsg, loading, setLoading };
 };
+const Pw = ({ id, label, value, onChange, auto = 'new-password' }) => (
+  <div className="field"><label htmlFor={id}>{label}</label><input id={id} type="password" autoComplete={auto} className="input" value={value} onChange={onChange} /></div>
+);
 
-/** Settings ▸ Forgot password: e-mail a 6-digit code to the account address. */
+/** Settings: e-mail a 6-digit code to the account address. */
 export function ForgotPasswordProfile() {
   const { user } = useAuth();
   const navigate = useNavigate();
@@ -25,63 +27,46 @@ export function ForgotPasswordProfile() {
     try { await auth.codeRequest(); navigate('/reset-password-profile'); } catch (ex) { f.setMsg({ error: errorMessage(ex), info: '' }); } finally { f.setLoading(false); }
   };
   return (
-    <ForgotModal title="Forgot Password ?" onSubmit={submit} loading={f.loading} button="Send Reset Code" busy="Sending..." msg={f.msg}>
-      <label className="forgot-label" htmlFor="em">Email</label>
-      <input id="em" type="email" value={user.email} readOnly className="forgot-input" />
-    </ForgotModal>
+    <FormCard title="Forgot your password?" subtitle="We will e-mail a 6-digit code to your account address." onSubmit={submit} loading={f.loading} button="Send reset code" busy="Sending…" msg={f.msg}>
+      <div className="field"><label htmlFor="em">E-mail</label><input id="em" type="email" value={user.email} readOnly className="input" /></div>
+    </FormCard>
   );
 }
 
-/** Enter the e-mailed code + a new password. */
 export function ResetPasswordProfile() {
   const navigate = useNavigate();
   const f = useForm({ code: '', new_password: '', confirm_password: '' });
-  useDocumentTitle('Reset password');
-  const save = async () => {
-    if (f.v.new_password !== f.v.confirm_password) return f.setMsg({ error: 'Passwords do not match', info: '' });
+  const save = async (e) => {
+    e.preventDefault();
+    if (f.v.new_password !== f.v.confirm_password) return f.setMsg({ error: 'The passwords do not match.', info: '' });
     f.setLoading(true);
     try { await auth.codeConfirm({ code: f.v.code.trim(), new_password: f.v.new_password, confirm_password: f.v.confirm_password }); navigate('/successful-reset-password-profile'); }
     catch (ex) { f.setMsg({ error: errorMessage(ex), info: '' }); } finally { f.setLoading(false); }
   };
   return (
-    <div className="profile4-container">
-      <Sidebar />
-      <div className="profile4-content">
-        <div>
-          <h1 className="section-title">Settings</h1>
-          <div className="profilee4-main">
-            <div className="edit-form4">
-              <h2 className="labell4">Reset your Password</h2>
-              <div className="form4-group"><label className="labelll" htmlFor="c">Enter email code</label><input id="c" type="text" inputMode="numeric" maxLength={6} value={f.v.code} onChange={f.set('code')} className="input-field" /></div>
-              <div className="form4-group"><label className="labelll" htmlFor="n">New Password</label><input id="n" type="password" value={f.v.new_password} onChange={f.set('new_password')} className="input-field" autoComplete="new-password" /></div>
-              <div className="form4-group"><label className="labelll" htmlFor="cn">Confirm New Password</label><input id="cn" type="password" value={f.v.confirm_password} onChange={f.set('confirm_password')} className="input-field" autoComplete="new-password" /></div>
-              {f.msg.error && <div className="error-message" role="alert">{f.msg.error}</div>}
-              <div className="but4"><button className="save-btn" onClick={save} disabled={f.loading}>{f.loading ? 'Saving…' : 'Reset Password'}</button></div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
+    <FormCard title="Reset your password" subtitle="Enter the code we e-mailed you and choose a new password." onSubmit={save} loading={f.loading} button="Reset password" busy="Saving…" msg={f.msg} back={{ to: '/forgot-password-profile', label: 'the previous step' }}>
+      <div className="field"><label htmlFor="c">E-mail code</label><input id="c" className="input code-input" inputMode="numeric" maxLength={6} value={f.v.code} onChange={f.set('code')} /></div>
+      <Pw id="n" label="New password" value={f.v.new_password} onChange={f.set('new_password')} />
+      <Pw id="cn" label="Confirm new password" value={f.v.confirm_password} onChange={f.set('confirm_password')} />
+    </FormCard>
   );
 }
 
-/** Change password while logged in (current + new). */
 export function ChangePasswordProfile() {
   const navigate = useNavigate();
   const f = useForm({ current_password: '', new_password: '', confirm_password: '' });
   const submit = async (e) => {
     e.preventDefault();
-    if (f.v.new_password !== f.v.confirm_password) return f.setMsg({ error: 'Passwords do not match', info: '' });
+    if (f.v.new_password !== f.v.confirm_password) return f.setMsg({ error: 'The passwords do not match.', info: '' });
     f.setLoading(true);
     try { await auth.changePassword(f.v); navigate('/successful-password-change-profile'); } catch (ex) { f.setMsg({ error: errorMessage(ex), info: '' }); } finally { f.setLoading(false); }
   };
   return (
-    <ForgotModal title="Change Password" onSubmit={submit} loading={f.loading} button="Change Password" busy="Saving..." msg={f.msg}>
-      {[['current_password', 'Current Password', 'current-password'], ['new_password', 'New Password', 'new-password'], ['confirm_password', 'Confirm New Password', 'new-password']].map(([k, l, a]) => (
-        <React.Fragment key={k}><label className="forgot-label" htmlFor={k}>{l}</label>
-          <input id={k} type="password" autoComplete={a} value={f.v[k]} onChange={f.set(k)} className="forgot-input" /></React.Fragment>
-      ))}
-    </ForgotModal>
+    <FormCard title="Change password" onSubmit={submit} loading={f.loading} button="Change password" busy="Saving…" msg={f.msg}>
+      <Pw id="current_password" label="Current password" auto="current-password" value={f.v.current_password} onChange={f.set('current_password')} />
+      <Pw id="new_password" label="New password" value={f.v.new_password} onChange={f.set('new_password')} />
+      <Pw id="confirm_password" label="Confirm new password" value={f.v.confirm_password} onChange={f.set('confirm_password')} />
+    </FormCard>
   );
 }
 
@@ -95,12 +80,10 @@ export function ChangeEmailProfile() {
     catch (ex) { f.setMsg({ error: errorMessage(ex), info: '' }); } finally { f.setLoading(false); }
   };
   return (
-    <ForgotModal title="Change Email" onSubmit={submit} loading={f.loading} button="Send Verification Codes" busy="Sending..." msg={f.msg}>
-      <label className="forgot-label">Current Email</label>
-      <input type="email" value={user.email} readOnly className="forgot-input" />
-      <label className="forgot-label" htmlFor="ne">New Email</label>
-      <input id="ne" type="email" value={f.v.new_email} onChange={f.set('new_email')} className="forgot-input" placeholder="Enter your new email" />
-    </ForgotModal>
+    <FormCard title="Change e-mail" subtitle="We send a code to your current address and another to the new one." onSubmit={submit} loading={f.loading} button="Send verification codes" busy="Sending…" msg={f.msg}>
+      <div className="field"><label>Current e-mail</label><input type="email" value={user.email} readOnly className="input" aria-label="Current e-mail" /></div>
+      <div className="field"><label htmlFor="ne">New e-mail</label><input id="ne" type="email" className="input" value={f.v.new_email} onChange={f.set('new_email')} /></div>
+    </FormCard>
   );
 }
 
@@ -109,27 +92,17 @@ export function ConfirmEmailChange() {
   const navigate = useNavigate();
   const { state } = useLocation();
   const f = useForm({ old_code: '', new_code: '' });
-  useDocumentTitle('Confirm email change');
   const submit = async (e) => {
     e.preventDefault(); f.setLoading(true);
     try { await auth.changeEmailConfirm({ new_email: state?.newEmail, old_code: f.v.old_code.trim(), new_code: f.v.new_code.trim() }); await reload(); navigate('/successful-email-change-profile'); }
     catch (ex) { f.setMsg({ error: errorMessage(ex), info: '' }); } finally { f.setLoading(false); }
   };
-  if (!state?.newEmail) return <div className="confirm-email-bg"><div className="confirm-email-glass"><p className="confirm-email-desc">Start from <Link to="/change-email-profile">Change Email</Link>.</p></div></div>;
+  if (!state?.newEmail) return <AppLayout title="Confirm e-mail change" back={{ to: '/settings', label: 'Settings' }} width="narrow"><p>Start from <Link to="/change-email-profile">Change e-mail</Link>.</p></AppLayout>;
   return (
-    <div className="confirm-email-bg">
-      <div className="confirm-email-glass">
-        <h2 className="confirm-email-title">Confirm Email Change</h2>
-        <p className="confirm-email-desc">Enter the code sent to your old email:<br /><b>{user.email}</b></p>
-        <form onSubmit={submit}>
-          <input className="confirm-email-input" type="text" inputMode="numeric" maxLength={6} placeholder="Code from old email" value={f.v.old_code} onChange={f.set('old_code')} required />
-          <p className="confirm-email-desc">…and the code sent to your new email:<br /><b>{state.newEmail}</b></p>
-          <input className="confirm-email-input" type="text" inputMode="numeric" maxLength={6} placeholder="Code from new email" value={f.v.new_code} onChange={f.set('new_code')} required />
-          {f.msg.error && <div className="error-message" role="alert">{f.msg.error}</div>}
-          <button className="confirm-email-btn" type="submit" disabled={f.loading}>{f.loading ? 'Confirming…' : 'Confirm'}</button>
-        </form>
-      </div>
-    </div>
+    <FormCard title="Confirm e-mail change" subtitle="Enter both codes to finish." onSubmit={submit} loading={f.loading} button="Confirm change" busy="Confirming…" msg={f.msg} back={{ to: '/change-email-profile', label: 'Change e-mail' }}>
+      <div className="field"><label htmlFor="oc">Code sent to {user.email}</label><input id="oc" className="input code-input" inputMode="numeric" maxLength={6} placeholder="Old e-mail code" value={f.v.old_code} onChange={f.set('old_code')} required /></div>
+      <div className="field"><label htmlFor="nc">Code sent to {state.newEmail}</label><input id="nc" className="input code-input" inputMode="numeric" maxLength={6} placeholder="New e-mail code" value={f.v.new_code} onChange={f.set('new_code')} required /></div>
+    </FormCard>
   );
 }
 
@@ -137,60 +110,30 @@ export function DeleteAccount() {
   const navigate = useNavigate();
   const { logout } = useAuth();
   const f = useForm({ password: '' });
-  useDocumentTitle('Delete account');
-  const del = async () => {
+  const del = async (e) => {
+    e.preventDefault();
     if (!window.confirm('This permanently deletes your account and all progress. Continue?')) return;
     f.setLoading(true);
     try { await auth.deleteAccount(f.v.password); await logout(); navigate('/successful-delete-account'); }
     catch (ex) { f.setMsg({ error: errorMessage(ex), info: '' }); } finally { f.setLoading(false); }
   };
   return (
-    <div className="profile10-container">
-      <Sidebar />
-      <div className="profile10-content">
-        <div className="delete-10">
-          <h1 className="section-title">Settings</h1>
-          <div className="profile10-main">
-            <div className="edit-form10">
-              <h2 className="labell10">Delete Account</h2>
-              <div className="form10-group"><label className="labelll10" htmlFor="pw">Enter your Password</label>
-                <input id="pw" type="password" value={f.v.password} onChange={f.set('password')} className="input-field" placeholder="Put your last password ..." autoComplete="current-password" /></div>
-              {f.msg.error && <div className="error-message" role="alert">{f.msg.error}</div>}
-              <div className="button-group"><div className="delete-btn-wrapper"><button className="savee-btn" onClick={del} disabled={f.loading || !f.v.password}>{f.loading ? 'Deleting…' : 'Delete Account'}</button></div></div>
-            </div>
-          </div>
-        </div>
-        <div className="navbar-wrapper10"><Navbar /></div>
-      </div>
-    </div>
+    <FormCard title="Delete account" subtitle="Enter your password to confirm. This cannot be undone." onSubmit={del} loading={f.loading} button="Delete my account" busy="Deleting…" msg={f.msg} danger>
+      <Pw id="pw" label="Password" auto="current-password" value={f.v.password} onChange={f.set('password')} />
+    </FormCard>
   );
 }
 
-const Done9 = ({ title, text }) => (
-  <div className="settings9-container"><Sidebar />
-    <div className="settings9-content">
-      <div className="navvv"><Navbar /></div>
-      <h1 className="settings-title">Settings</h1>
-      <Link to="/settings"><div className="btn9-greeen"><div className="tit9">{title}</div>{text && <div className="tex9">{text}</div>}</div></Link>
-    </div>
-  </div>
+const Done = ({ title, text, back = '/settings' }) => (
+  <AppLayout title={title} width="narrow" headless documentTitle={title}>
+    <section className="panel stack result"><LuCircleCheck className="result-icon" aria-hidden="true" /><h1>{title}</h1>{text && <p className="muted">{text}</p>}<Link to={back} className="btn">Back to settings</Link></section>
+  </AppLayout>
 );
-export const EmailChanged = () => <Done9 title="Email successful changed !" text="You can now use your new email to login to your account" />;
-export const AccountDeleted = () => <Done9 title="Account successfully deleted !" />;
-
-export const PasswordChanged = () => (
-  <div className="settings8-container"><Sidebar />
-    <div className="settings8-content">
-      <h1 className="settings8-title">Settings</h1>
-      <div className="button8-row"><Link to="/settings"><button className="btn8-greeen"><div className="tit8">Successful password reset !</div><div className="tex8">You can now use your new password to login to your account</div></button></Link></div>
-    </div>
-  </div>
-);
-export const PasswordResetProfileDone = () => (
-  <div className="settings5-container"><Sidebar />
-    <div className="settings5-content">
-      <h1 className="settings-title">Settings</h1>
-      <div className="button5-row"><Link to="/settings"><button className="btn5-greeen"><div className="tit5">Successful password reset !</div><div className="tex5">You can now use your new password to login to your account</div></button></Link></div>
-    </div>
-  </div>
-);
+export const EmailChanged = () => <Done title="E-mail changed" text="Use your new address the next time you log in." />;
+export const PasswordChanged = () => <Done title="Password changed" text="Use your new password the next time you log in." />;
+export const PasswordResetProfileDone = () => <Done title="Password reset" text="Use your new password the next time you log in." />;
+export function AccountDeleted() {
+  return (
+    <div className="auth"><main className="auth-main"><div className="auth-card"><div className="stack result"><LuCircleCheck className="result-icon" aria-hidden="true" /><h1>Account deleted</h1><p className="muted">Your account and progress were removed. We are sorry to see you go.</p><Link to="/home" className="btn">Back to home</Link></div></div></main></div>
+  );
+}

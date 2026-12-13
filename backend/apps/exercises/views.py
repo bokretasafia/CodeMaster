@@ -200,7 +200,7 @@ class MentorPendingView(APIView):
 
     def get(self, request):
         return Response([{"id": e.id, "name": e.name, "type": e.type, "difficulty": e.difficulty, "description": e.description, "payload": e.payload,
-                          "chapter": f"{e.chapter.course.name} · {e.chapter.title}", "author": e.author.username if e.author else ""}
+                          "chapter": f"{e.chapter.course.name}, {e.chapter.title}", "author": e.author.username if e.author else ""}
                          for e in Exercise.objects.filter(status="pending").select_related("chapter__course", "author")[:100]])
 
 

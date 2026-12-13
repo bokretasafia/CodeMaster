@@ -23,7 +23,7 @@ export function CodeListing({ code, language, selectable = false, selected, onSe
   );
 }
 
-const Terminal = ({ children }) => <div className="terminal">{children}</div>;
+const Terminal = ({ children }) => <div className="answer">{children}</div>;
 
 /** One answer widget per exercise type. `value` / `onChange` hold the answer object sent to /submit. */
 export default function AnswerInput({ exercise, value, onChange, onRun }) {
@@ -35,9 +35,9 @@ export default function AnswerInput({ exercise, value, onChange, onRun }) {
     case 'mcq':
       return (
         <Terminal>
-          <fieldset className="cm-options"><legend className="cm-sr">Choose one answer</legend>
+          <fieldset className="options"><legend className="sr-only">Choose one answer</legend>
             {payload.options.map((o, i) => (
-              <label key={i} className={`cm-option${value.choice === i ? ' cm-option-on' : ''}`}>
+              <label key={i} className={`option${value.choice === i ? ' option-on' : ''}`}>
                 <input type="radio" name="mcq" checked={value.choice === i} onChange={() => set({ choice: i })} /> <span>{o}</span>
               </label>
             ))}
@@ -47,9 +47,9 @@ export default function AnswerInput({ exercise, value, onChange, onRun }) {
     case 'true_false':
       return (
         <Terminal>
-          <fieldset className="cm-options cm-options-row"><legend className="cm-sr">True or false</legend>
+          <fieldset className="options options-row"><legend className="sr-only">True or false</legend>
             {[[true, 'True'], [false, 'False']].map(([v, label]) => (
-              <label key={label} className={`cm-option${value.choice === v ? ' cm-option-on' : ''}`}>
+              <label key={label} className={`option${value.choice === v ? ' option-on' : ''}`}>
                 <input type="radio" name="tf" checked={value.choice === v} onChange={() => set({ choice: v })} /> <span>{label}</span>
               </label>
             ))}
@@ -59,11 +59,11 @@ export default function AnswerInput({ exercise, value, onChange, onRun }) {
     case 'match':
       return (
         <Terminal>
-          <div className="cm-match">
+          <div className="stack">
             {payload.left.map((term) => (
-              <div key={term} className="cm-match-row">
-                <span className="cm-match-term">{term}</span>
-                <select aria-label={`Match for ${term}`} value={(value.pairs || {})[term] || ''} onChange={(e) => set({ pairs: { ...(value.pairs || {}), [term]: e.target.value } })}>
+              <div key={term} className="match-row">
+                <span className="label">{term}</span>
+                <select className="select" aria-label={`Match for ${term}`} value={(value.pairs || {})[term] || ''} onChange={(e) => set({ pairs: { ...(value.pairs || {}), [term]: e.target.value } })}>
                   <option value="">— choose —</option>
                   {payload.right.map((r) => <option key={r} value={r}>{r}</option>)}
                 </select>
@@ -75,11 +75,11 @@ export default function AnswerInput({ exercise, value, onChange, onRun }) {
     case 'identify_error':
       return (
         <Terminal>
-          <p className="cm-hint-text">Click the faulty line, then choose the kind of error.</p>
+          <p className="hint">Click the faulty line, then choose the kind of error.</p>
           <CodeListing code={payload.code} language={lang} selectable selected={value.line} onSelect={(n) => set({ line: n })} />
-          <div className="cm-options cm-options-row">
+          <div className="options options-row">
             {payload.error_types.map((t) => (
-              <label key={t} className={`cm-option${value.type === t ? ' cm-option-on' : ''}`}>
+              <label key={t} className={`option${value.type === t ? ' option-on' : ''}`}>
                 <input type="radio" name="etype" checked={value.type === t} onChange={() => set({ type: t })} /> <span>{t} error</span>
               </label>
             ))}
@@ -91,7 +91,7 @@ export default function AnswerInput({ exercise, value, onChange, onRun }) {
       return (
         <Terminal>
           <textarea
-            className="terminal-input cm-terminal-text" rows={type === 'explain_code' ? 6 : 4} value={value.text || ''} onChange={(e) => set({ text: e.target.value })}
+            className="textarea mono" rows={type === 'explain_code' ? 6 : 4} value={value.text || ''} onChange={(e) => set({ text: e.target.value })}
             placeholder={type === 'predict_output' ? 'Type exactly what the program prints…' : 'Explain what this code does, step by step…'}
             aria-label="Your answer" spellCheck={type === 'explain_code'}
           />
@@ -100,9 +100,9 @@ export default function AnswerInput({ exercise, value, onChange, onRun }) {
     case 'spot_error':
       return (
         <Terminal>
-          <label className="cm-label-dark">1. What is wrong? (explain)</label>
-          <textarea className="terminal-input cm-terminal-text" rows={3} value={value.explanation || ''} onChange={(e) => set({ explanation: e.target.value })} placeholder="Describe the error and where it is…" />
-          <label className="cm-label-dark">2. Corrected code</label>
+          <label className="label">1. What is wrong? (explain)</label>
+          <textarea className="textarea mono" rows={3} value={value.explanation || ''} onChange={(e) => set({ explanation: e.target.value })} placeholder="Describe the error and where it is…" />
+          <label className="label">2. Corrected code</label>
           <CodeEditor value={value.code ?? payload.code} onChange={(code) => set({ code })} language={lang} minHeight={160} onRun={onRun} />
         </Terminal>
       );
@@ -110,7 +110,7 @@ export default function AnswerInput({ exercise, value, onChange, onRun }) {
     case 'write_code':
       return (
         <Terminal>
-          <label className="cm-label-dark">{type === 'complete_code' ? 'Replace every ___ with code' : 'Your solution'}</label>
+          <label className="label">{type === 'complete_code' ? 'Replace every ___ with code' : 'Your solution'}</label>
           <CodeEditor value={value.code ?? payload.code} onChange={(code) => set({ code })} language={lang} minHeight={220} onRun={onRun} />
         </Terminal>
       );

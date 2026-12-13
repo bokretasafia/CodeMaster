@@ -1,54 +1,51 @@
 import React, { useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { LuCircle, LuCircleCheck, LuPlus } from 'react-icons/lu';
+import { Link, useParams } from 'react-router-dom';
 import { courses as api } from '../../api';
-import Navbar from '../../components/layout/Navbar';
+import AppLayout from '../../components/layout/AppLayout';
+import ChapterJourney from '../../components/ui/ChapterJourney';
 import { PageState } from '../../components/ui/PageState';
 import StarRating from '../../components/ui/StarRating';
 import useAsync from '../../hooks/useAsync';
-import useDocumentTitle from '../../hooks/useDocumentTitle';
 import { EXERCISE_TYPES } from '../../utils/format';
 
 /** Exercise explorer for one chapter: filter by type, difficulty and status. */
 export default function ExerciseList() {
   const { courseId, chapterId } = useParams();
-  const navigate = useNavigate();
   const [f, setF] = useState({ type: '', difficulty: '', status: '' });
   const { data, loading, error, reload } = useAsync(() => api.exercises(chapterId, Object.fromEntries(Object.entries(f).filter(([, v]) => v))), [chapterId, f.type, f.difficulty, f.status]);
-  useDocumentTitle('Exercises');
+  const { data: ch } = useAsync(() => api.chapter(chapterId), [chapterId]);
+  const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
+  const done = data ? data.exercises.filter((e) => e.completed).length : 0;
 
   return (
-    <div className="exercises-page">
-      <Navbar />
-      <div className="cm-toolbar cm-toolbar-center">
-        <select value={f.type} onChange={(e) => setF({ ...f, type: e.target.value })} aria-label="Filter by type">
-          <option value="">All types</option>
-          {Object.entries(EXERCISE_TYPES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-        </select>
-        <select value={f.difficulty} onChange={(e) => setF({ ...f, difficulty: e.target.value })} aria-label="Filter by difficulty">
-          <option value="">Any difficulty</option>
-          {[1, 2, 3, 4, 5].map((d) => <option key={d} value={d}>{'★'.repeat(d)}</option>)}
-        </select>
-        <select value={f.status} onChange={(e) => setF({ ...f, status: e.target.value })} aria-label="Filter by status">
-          <option value="">All</option><option value="todo">To do</option><option value="completed">Completed</option>
-        </select>
-        <button className="cm-btn cm-btn-ghost-light" onClick={() => navigate(`/community/new?chapter=${chapterId}`)}>＋ Propose an exercise</button>
+    <AppLayout
+      title="Exercises" subtitle={data ? `${data.chapter.title}. ${done} of ${data.exercises.length} shown are passed. Your level here is ${data.level}.` : undefined}
+      back={{ to: `/courses/${courseId}/${chapterId}`, label: 'the chapter' }} documentTitle="Exercises"
+      crumbs={[{ label: 'Courses', to: '/courses' }, { label: data?.chapter.course || 'Course', to: `/courses/${courseId}` }, { label: data?.chapter.title || 'Chapter', to: `/courses/${courseId}/${chapterId}` }, { label: 'Exercises' }]}
+      actions={<Link className="btn btn-secondary" to={`/community/new?chapter=${chapterId}`}><LuPlus aria-hidden="true" />Propose an exercise</Link>}
+    >
+      <ChapterJourney chapter={ch} courseId={courseId} chapterId={chapterId} current="practice" />
+      <div className="toolbar mt-5">
+        <select className="select" value={f.type} onChange={set('type')} aria-label="Filter by type"><option value="">All types</option>{Object.entries(EXERCISE_TYPES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
+        <select className="select" value={f.difficulty} onChange={set('difficulty')} aria-label="Filter by difficulty"><option value="">Any difficulty</option>{[1, 2, 3, 4, 5].map((d) => <option key={d} value={d}>{d} of 5</option>)}</select>
+        <select className="select" value={f.status} onChange={set('status')} aria-label="Filter by status"><option value="">All</option><option value="todo">To do</option><option value="completed">Passed</option></select>
       </div>
-      {data && <p className="cm-center-note">Showing exercises for your current level: <b>{data.level}</b>. Pass a chapter quiz to change it.</p>}
-      <PageState loading={loading} error={error} onRetry={reload} dark label="Preparing exercises…" />
-      {data && (
-        <div className="exercises-container">
-          {data.exercises.length > 0 ? data.exercises.map((e) => (
-            <div key={e.id} className={`exercise-card${e.completed ? ' cm-done' : ''}`} role="link" tabIndex={0}
-              onClick={() => navigate(`/courses/${courseId}/${chapterId}/exercises/${e.id}`)} onKeyDown={(ev) => ev.key === 'Enter' && navigate(`/courses/${courseId}/${chapterId}/exercises/${e.id}`)}>
-              <div className="exercise-header">
-                <div className="exercise-title">{e.name}</div>
+      <PageState loading={loading} error={error} onRetry={reload} label="Preparing exercises…" />
+      {data && (data.exercises.length ? (
+        <ul className="exercise-list" role="list">
+          {data.exercises.map((e) => (
+            <li key={e.id}>
+              <Link className={`exercise-row ${e.completed ? 'is-done' : ''}`} to={`/courses/${courseId}/${chapterId}/exercises/${e.id}`}>
+                <span className="exercise-status" aria-hidden="true">{e.completed ? <LuCircleCheck /> : <LuCircle />}</span>
+                <span className="grow"><b>{e.name}</b><br /><span className="faint">{e.type_label}{e.origin === 'community' ? ', by the community' : ''}</span></span>
+                {e.best_score != null && <span className={`badge ${e.completed ? 'badge-ok' : 'badge-warn'}`}>Best {e.best_score}%</span>}
                 <StarRating value={e.difficulty} />
-              </div>
-              <div className="cm-card-meta">{e.type_label}{e.origin === 'community' ? ' · community' : ''}{e.best_score != null ? ` · best ${e.best_score}%${e.completed ? ' ✓' : ''}` : ''}</div>
-            </div>
-          )) : <div className="no-exercises">No exercises match these filters</div>}
-        </div>
-      )}
-    </div>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      ) : <div className="empty"><p>No exercises match these filters.</p></div>)}
+    </AppLayout>
   );
 }

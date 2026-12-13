@@ -1,126 +1,95 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import React, { useState } from 'react';
+import { LuArrowRight, LuFlame, LuTrophy, LuZap } from 'react-icons/lu';
+import { Link } from 'react-router-dom';
 import { learning } from '../../api';
-import cppIcon from '../../assets/images/cpp.png';
-import javaIcon from '../../assets/images/java.png';
-import javascriptIcon from '../../assets/images/javascript.png';
-import kotlinIcon from '../../assets/images/kotlin.png';
-import pythonIcon from '../../assets/images/python.png';
-import Sidebar from '../../components/layout/Sidebar';
+import AppLayout from '../../components/layout/AppLayout';
 import { PageState } from '../../components/ui/PageState';
+import ProgressRing from '../../components/ui/ProgressRing';
+import { useAuth } from '../../context/AuthContext';
 import useAsync from '../../hooks/useAsync';
-import useDocumentTitle from '../../hooks/useDocumentTitle';
-
-const ICONS = { python: pythonIcon, javascript: javascriptIcon, java: javaIcon, cpp: cppIcon, kotlin: kotlinIcon };
-const COLORS = ['#B75CFF', '#4CAF50', '#2196F3', '#FF9800'];
-const TOP = ['home', 'courses', 'profile', 'tools', 'about us'];
-
-function ChapterCircles({ chapters, onOpen }) {
-  const refs = useRef([]);
-  useEffect(() => {
-    refs.current.forEach((el, i) => {
-      if (!el || !chapters[i]) return;
-      el.style.setProperty('--progress', '0%');
-      void el.offsetWidth;
-      el.style.setProperty('--progress', `${chapters[i].percent}%`);
-    });
-  }, [chapters]);
-  const rows = [];
-  for (let i = 0; i < chapters.length; i += 3) rows.push(chapters.slice(i, i + 3));
-  return (
-    <div className="chapters-outer-container">
-      {rows.map((row, r) => (
-        <div className="chapters-row" key={r}>
-          {row.map((ch, k) => {
-            const idx = r * 3 + k;
-            return (
-              <div key={ch.id} className="chapter-circle-wrapper" role="button" tabIndex={0} title={ch.title} onClick={() => onOpen(ch)} onKeyDown={(e) => e.key === 'Enter' && onOpen(ch)}>
-                <div className="chapter-circle" style={{ '--color': COLORS[idx % COLORS.length] }}>
-                  <div ref={(el) => { refs.current[idx] = el; }} className="chapter-progress-circle"></div>
-                  <span className="progress-percent">{ch.percent}%</span>
-                </div>
-                <div className="chapter-label">Chapter {ch.order}</div>
-              </div>
-            );
-          })}
-        </div>
-      ))}
-    </div>
-  );
-}
+import { LANG_ICONS } from '../../utils/format';
 
 export default function Dashboard() {
-  const navigate = useNavigate();
-  const location = useLocation();
+  const { user } = useAuth();
   const { data, loading, error, reload } = useAsync(() => learning.dashboard(), []);
   const [sel, setSel] = useState(0);
-  useDocumentTitle('Dashboard');
-
-  const course = data?.courses[sel];
   const u = data?.user;
-  const goalPct = u ? Math.min(100, Math.round((100 * u.xp_today) / Math.max(1, u.daily_goal))) : 0;
+  const course = data?.courses[sel];
+  const goal = u ? Math.min(100, Math.round((100 * u.xp_today) / Math.max(1, u.daily_goal))) : 0;
+  const [first, ...rest] = data?.recommendations || [];
 
   return (
-    <div className="dashboard-layout">
-      <Sidebar />
-      <div className="main-content-area">
-        <div className="content-wrapper">
-          <div className="rounded-white-container cm-dash-container">
-            <div className="dashboard-navbar-container">
-              <div className="dashboard-navbar">
-                {TOP.map((route) => (
-                  <button key={route} className={`nav-link ${location.pathname.includes(route.replace(' ', '-')) ? 'active' : ''}`} onClick={() => navigate(`/${route.replace(' ', '-')}`)}>{route}</button>
-                ))}
+    <AppLayout title={`Welcome back, ${(user?.username || '').split(' ')[0]}`} subtitle={u ? (goal >= 100 ? 'Daily goal reached. Anything more is a bonus.' : `${Math.max(0, u.daily_goal - u.xp_today)} XP to reach today's goal.`) : undefined} documentTitle="Dashboard" width="wide">
+      <PageState loading={loading} error={error} onRetry={reload} />
+      {data && (
+        <div className="dash">
+          <section className="dash-main stack" style={{ '--gap': '1.5rem' }}>
+            {first && (
+              <div className="panel resume">
+                <div className="grow"><h2>{first.title}</h2><p className="muted">{first.subtitle}</p></div>
+                <Link className="btn btn-lg" to={first.link}>{first.kind === 'continue' ? 'Continue' : 'Open'}<LuArrowRight aria-hidden="true" /></Link>
               </div>
-            </div>
-            <PageState loading={loading} error={error} onRetry={reload} />
-            {data && (
-              <>
-                <div className="cm-dash-stats">
-                  <div className="cm-stat"><b>{u.xp}</b><span>XP</span></div>
-                  <div className="cm-stat"><b>🔥 {u.streak}</b><span>day streak</span></div>
-                  <div className="cm-stat"><b>#{u.rank}</b><span>rank</span></div>
-                  <div className="cm-stat cm-stat-wide"><b>{u.xp_today}/{u.daily_goal} XP today</b>
-                    <div className="cm-meter" role="progressbar" aria-valuenow={goalPct} aria-valuemin={0} aria-valuemax={100}><div style={{ width: `${goalPct}%` }} /></div></div>
-                </div>
-                <div className="languages-section">
-                  <div className="languages-container">
-                    {data.courses.map((c, i) => (
-                      <div key={c.slug} role="tab" tabIndex={0} aria-selected={i === sel} className={`language-box ${i === sel ? 'highlighted' : ''}`} onClick={() => setSel(i)} onKeyDown={(e) => e.key === 'Enter' && setSel(i)}>{c.name}</div>
-                    ))}
-                  </div>
-                </div>
-                <div className="dashboard-middle-section">
-                  <div className="chapters-section">
-                    {course && <ChapterCircles chapters={course.chapters} onOpen={(ch) => navigate(`/courses/${course.slug}/${ch.id}`)} />}
-                  </div>
-                  <div className="progress-section">
-                    <div className="progress-chart-compact">
-                      {data.courses.map((c) => (
-                        <div key={c.slug} className="language-row">
-                          <div className="language-icon">{ICONS[c.slug] ? <img src={ICONS[c.slug]} alt={`${c.name} logo`} className="language-img" /> : <span className="cm-lang-fallback" aria-label={c.name}>{c.name[0]}</span>}</div>
-                          <div className="progress-wrapper">
-                            <div className="progress-bar" style={{ width: `${Math.max(c.progress, 8)}%`, backgroundColor: c.color }}><span className="progress-percent">{c.progress}%</span></div>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-                <div className="cm-dash-recs">
-                  <h3>Recommended for you</h3>
-                  <div className="cm-recs">
-                    {data.recommendations.map((r) => (
-                      <button key={r.title} className="cm-rec" onClick={() => navigate(r.link)}><b>{r.title}</b><span>{r.subtitle}</span></button>
-                    ))}
-                  </div>
-                  {data.badges.length > 0 && <div className="cm-badges">{data.badges.map((b) => <span key={b.code} className="cm-badge-chip">{b.icon} {b.name}</span>)}</div>}
-                </div>
-              </>
             )}
-          </div>
+            <div>
+              <h2 className="section-h">Your courses</h2>
+              <ul className="rows panel" role="list" style={{ padding: '0 1.25rem' }}>
+                {data.courses.map((c, i) => (
+                  <li key={c.slug}>
+                    <Link className="course-row" to={`/courses/${c.slug}`} onMouseEnter={() => setSel(i)}>
+                      {LANG_ICONS[c.slug] ? <img src={LANG_ICONS[c.slug]} alt="" width="28" height="28" /> : <span className="course-glyph-letter mini" aria-hidden="true">{c.name[0]}</span>}
+                      <b className="course-row-name">{c.name}</b>
+                      {c.skill_level && <span className="badge hide-sm">{c.skill_level}</span>}
+                      <div className="meter grow" role="progressbar" aria-valuenow={c.progress} aria-valuemin={0} aria-valuemax={100} aria-label={`${c.name} progress`}><span style={{ width: `${c.progress}%` }} /></div>
+                      <span className="pct">{c.progress}%</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <div>
+              <h2 className="section-h">Chapter map</h2>
+              <div className="tabs" role="tablist" aria-label="Choose a course">
+                {data.courses.map((c, i) => <button key={c.slug} className="tab" role="tab" aria-selected={i === sel} onClick={() => setSel(i)}>{c.name}</button>)}
+              </div>
+              {course && (
+                <ol className="chapter-tiles" role="list">
+                  {course.chapters.map((ch) => (
+                    <li key={ch.id}>
+                      <Link className={`chapter-tile ${ch.percent >= 100 ? 'is-done' : ''}`} to={`/courses/${course.slug}/${ch.id}`}>
+                        <span className="chapter-tile-n">{ch.order}</span>
+                        <span className="chapter-tile-title">{ch.title}</span>
+                        <div className="meter" aria-hidden="true"><span style={{ width: `${ch.percent}%` }} /></div>
+                        <span className="faint">{ch.percent}%</span>
+                      </Link>
+                    </li>
+                  ))}
+                </ol>
+              )}
+            </div>
+          </section>
+
+          <aside className="dash-side stack" style={{ '--gap': '1.5rem' }}>
+            <section className="panel goal">
+              <ProgressRing value={goal} size="6rem" stroke={5} label={`Daily goal ${goal}%`} />
+              <div><h2>Daily goal</h2><p className="muted">{u.xp_today} of {u.daily_goal} XP today</p></div>
+            </section>
+            <div className="stats">
+              <div className="stat"><LuZap aria-hidden="true" className="stat-xp-icon" /><b>{u.xp}</b><span>Total XP</span></div>
+              <div className="stat"><LuFlame aria-hidden="true" className="stat-streak-icon" /><b>{u.streak}</b><span>Day streak</span></div>
+              <div className="stat"><LuTrophy aria-hidden="true" className="stat-rank-icon" /><b>#{u.rank}</b><span>Rank</span></div>
+            </div>
+            {rest.length > 0 && (
+              <section><h2 className="section-h">Also for you</h2>
+                <ul className="rows panel" role="list" style={{ padding: '0 0.5rem' }}>
+                  {rest.map((r) => <li key={r.title}><Link className="row-link" to={r.link}><span className="grow"><b>{r.title}</b><br /><span className="faint">{r.subtitle}</span></span></Link></li>)}
+                </ul></section>
+            )}
+            {data.badges.length > 0 && (
+              <section><h2 className="section-h">Recent badges</h2><div className="chips">{data.badges.map((b) => <span key={b.code} className="badge badge-accent">{b.name}</span>)}</div></section>
+            )}
+          </aside>
         </div>
-      </div>
-    </div>
+      )}
+    </AppLayout>
   );
 }

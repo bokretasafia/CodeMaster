@@ -4,9 +4,11 @@ AI-powered, adaptive programming-learning platform (React + Django REST + Google
 Teams: Safia Bokreta · Chahinez Khaled · Meriem Djidjeli — supervisor: Mohamed Hadj Ameur.
 
 > **TL;DR** — The uploaded repo's `backend/` folder was **empty** and the frontend only had static/mock screens, so I
-> **rebuilt the project from scratch** (clean architecture, real backend, real data), kept your **visual design and theme untouched**
-> (your CSS files, images, class names and page layouts are reused as-is), and implemented **every feature found in the four PDFs
+> **rebuilt the project from scratch** (clean architecture, real backend, real data) and implemented **every feature found in the four PDFs
 > and the repo description — including the optional / wish-list ones.**
+> **Update 2 — UI redesign:** the frontend now has one cohesive design system (navy `#031344` + purple `#B75CFF` kept), no emojis, a chapter *trail* and
+> *journey* as its signature elements, a "what next?" flow after every lecture, a back arrow on every nested page, and it is responsive from 375 px to 1440 px
+> (measured, see §11).
 
 ---
 
@@ -17,13 +19,11 @@ Teams: Safia Bokreta · Chahinez Khaled · Meriem Djidjeli — supervisor: Moham
 | `backend/` was empty (no Django code at all) | Wrote the whole backend (10 Django apps, 45 tests). |
 | Frontend pages used hard-coded data (dashboard, quiz, profile…) and some screens were never routed (verify e-mail, reset password…) | Rewrote the JS with an API layer, auth context, protected routes; **every screen is routed and wired to real data**. |
 | Auth kept the e-mail in `localStorage` and had a "public profile by e-mail" idea | Replaced with JWT (short-lived access + rotating/blacklisted refresh). No endpoint exposes another user's profile. |
-| CSS referenced `url('/src/assets/images/image.svg')` (does not resolve in a CRA build) | Pointed it to the relative path. This is the only change to your CSS. |
-| All CSS files are global and several share selectors/`body` rules | I reproduce the **exact original import order** (`src/styles/legacy.js`), so the cascade — and therefore the look — is identical. New features use their own `cm-` prefixed classes (`src/styles/cm.css`) in the same palette (navy `#031344`, purple `#B75CFF`, white rounded panels, glass cards). |
+| CSS referenced `url('/src/assets/images/image.svg')` (does not resolve in a CRA build) | Replaced together with all legacy CSS (see next row). |
+| ~50 global CSS files with colliding selectors (`.title`, `.navbar`, `body {…}` defined in several files; three font families; fixed pixel layouts that overflowed at 375 px — 9 of 17 pages scrolled sideways) | Replaced by **one design system** in `src/styles/` using CSS cascade layers (`@layer reset, base, layout, components, pages, utilities`), so precedence is explicit and no file-import order can break styling. Your images and palette are kept. |
 | "Use the best free LLM" | **Gemini (Google AI Studio free tier)**, Flash-Lite family first (see §5). Works with **no key at all** thanks to offline fallbacks. |
 
-> ⚠️ **Not verified visually.** I had no browser in my environment, so I could not screenshot pages. The layout of your existing screens is
-> unchanged by construction (same markup, same CSS, same order) and the app was verified by 46 backend tests + 16 frontend tests
-> (11 of them drive the real React app against the real server) — but please give the new pages a look in a browser (§9).
+> The UI was checked in a real headless Chrome (screenshots + automated horizontal-overflow and console-error checks at 375, 768 and 1440 px on 20 pages), and by the 46 backend + 16 frontend tests (11 drive the real React app against the real server).
 
 ---
 
@@ -71,8 +71,6 @@ filterable exercise explorer ✔ · quiz generation ✔ · analytics + benchmark
 
 Settings flows from your design — Forgot / Change password, Change e-mail (codes to **both** old and new address), Delete account, and all the "successful …" screens — are all real.
 
-**Added to the UI without changing the theme:** a "Tools" item in the pill navigation + an "All Tools" hub, extra sidebar entries,
-favourite ★ on course cards, stat cards/recommendations/badges under the dashboard tabs, extra chapter options (Quiz, Revision & AI), filters above the exercise list, toasts for XP/badges.
 
 ---
 
@@ -103,8 +101,8 @@ frontend/src/
   api/ context/ hooks/ utils/        client with token refresh, auth + notification contexts
   components/{layout,ui,editor,chat,exercises}
   pages/{public,auth,courses,assessment,dashboard,account,learn,tools,mentor}
-  assets/                            ← your original CSS + images
-  styles/legacy.js, cm.css           ← original cascade order + new feature styles
+  assets/images/                     ← your original images
+  styles/{tokens,layout,components,pages}.css + index.css   ← the design system (cascade layers)
 ```
 
 ---
@@ -210,6 +208,7 @@ and the chapter-start quiz can override the level for that chapter. The learning
 ```bash
 cd backend  && python manage.py test apps          # 46 tests (~45 s)
 cd frontend && npm test                             # 5 unit tests (the 11 e2e tests are skipped)
+cd frontend && npm run build                        # production build; must say "Compiled successfully"
 ./scripts/e2e.sh                                    # 16 tests: React app ⇄ real backend incl. a real WebSocket
 ```
 * ✅ **Verified by running them:** auth flows, all 9 exercise types end-to-end, sandbox (timeouts, clean env, compile errors), SQL/HTTP tool hardening (SSRF), adaptive level changes,
@@ -219,7 +218,33 @@ cd frontend && npm test                             # 5 unit tests (the 11 e2e t
   (2) **Kotlin and PHP execution** — those toolchains weren't installed (Python, JavaScript, Java, C++ were: 36 snippets verified); without them those languages fall back to comparing with the reference solution and say so in the feedback;
   (3) **Google sign-in** and real SMTP delivery; (4) **visual rendering** in a browser (see §1).
 
-## 10. Known limitations / next steps
+## 10. UI design system (frontend/src/styles)
+
+**Direction.** Dark midnight canvas, raised navy surfaces, purple only for primary actions, progress and the active item. Buttons use **navy text on purple** because white on `#B75CFF` only reaches 3.5:1 contrast while navy reaches 5.1:1. Fonts are self-hosted (work offline): *Bricolage Grotesque* for headings, *Atkinson Hyperlegible* for body text (designed for legibility — a good fit for learners reading in a second language) and *JetBrains Mono* for code. Icons are Lucide (`react-icons/lu`); there are no emojis.
+
+**Signature elements.** The **chapter trail** (git-graph style vertical line of chapter nodes: done / up next / to do) on the course page and learning path, and the **chapter journey** (Learn → Practice → Quiz → Revise) shown on every chapter page.
+
+**Navigation.** One shell for every signed-in page (`AppLayout`): sidebar grouped into Learn / Practice / You (becomes a drawer below 1024 px), sticky top bar with back arrow, breadcrumbs and XP/streak. Public pages use `PublicLayout`, auth pages `AuthLayout`.
+
+**Back arrow.** `BackButton` goes to the real previous page (browser history) and falls back to a sensible parent when the page was opened directly. It is on every nested page (chapter, lecture, exercises, exercise, quiz, revision, tools, settings flows, articles, pair room…).
+
+**After the lecture.** The lecture page shows a "what next" panel *before and after* you press **Mark as done**: the best next step as the main button (exercises → chapter quiz → next chapter / revision, chosen from your progress) plus the alternatives, previous/next lecture buttons, and a sticky "Mark as done" bar. Exercise pages offer **Next exercise** after a pass.
+
+**Rules used.** 4 px spacing scale, a type scale with fluid headings, two surface tiers, one button system, 44 px touch targets on coarse pointers, visible focus rings, `prefers-reduced-motion` respected, tables scroll inside their own container, code editors never widen the page.
+
+## 11. Responsive audit (before → after, measured in headless Chrome)
+
+| | Before | After |
+|---|---|---|
+| Pages with sideways scroll at 375 px (of 17 tested) | **9** (profile was 1157 px wide) | **0** (of 20) |
+| Pages with sideways scroll at 768 px / 1440 px | profile overflowed even at 1440 px | **0 / 0** |
+| Console errors while loading pages | — | **0** |
+| Font families on screen | 3 (Times fallback, Poppins, Inter) | 3 purposeful roles, self-hosted |
+| Lecture page | no next step, no back arrow, content scrolled inside a fixed box | reading column + sticky AI panel, next-step panel, back arrow |
+
+The audit scripts are in your project history, not shipped; to repeat it, serve `frontend/build` and open each route at 375/768/1440 px in Chrome DevTools.
+
+## 12. Known limitations / next steps
 * Chat answers are not streamed (one request per answer). Pair programming is driver/navigator (no simultaneous editing/OT).
 * Interview mode covers coding tests only (no behavioural Q&A); the community form supports MCQ, True/False and Predict-Output.
 * Lectures/exercises for each level are generated on first use; pre-generate with `generate_content` for a snappy demo.

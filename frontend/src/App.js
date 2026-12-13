@@ -1,5 +1,5 @@
 import React from 'react';
-import { Navigate, Route, Routes } from 'react-router-dom';
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import ProtectedRoute from './components/layout/ProtectedRoute';
 import { useAuth } from './context/AuthContext';
 import Placement from './pages/assessment/Placement';
@@ -45,7 +45,9 @@ import ToolsHub from './pages/tools/ToolsHub';
 /** Logged-in users skip the auth screens. */
 function GuestOnly({ children }) {
   const { isAuthenticated, loading } = useAuth();
-  if (!loading && isAuthenticated) return <Navigate to="/dashboard" replace />;
+  const location = useLocation();
+  // honour the page the visitor originally asked for (set by ProtectedRoute) instead of always using the dashboard
+  if (!loading && isAuthenticated) return <Navigate to={location.state?.from || '/dashboard'} replace />;
   return children;
 }
 
