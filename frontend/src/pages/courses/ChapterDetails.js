@@ -4,7 +4,6 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { courses as api } from '../../api';
 import { errorMessage } from '../../api/client';
 import AppLayout from '../../components/layout/AppLayout';
-import ChapterJourney from '../../components/ui/ChapterJourney';
 import { PageState } from '../../components/ui/PageState';
 import { useNotify } from '../../context/NotifyContext';
 import useAsync from '../../hooks/useAsync';
@@ -62,8 +61,7 @@ export default function ChapterDetails() {
           </div>
 
           <h2 className="section-h">The four steps</h2>
-          <ChapterJourney chapter={ch} courseId={courseId} chapterId={chapterId} />
-          <div className="grid-2 mt-5">
+          <div className="grid-auto" style={{ '--min': '24rem' }}>
             {JOURNEY.map(({ key, label, suffix, icon: Icon }) => (
               <Link key={key} className={`step-card ${done[key] ? 'is-done' : ''}`} to={`/courses/${courseId}/${chapterId}${suffix}`}>
                 <Icon aria-hidden="true" />

@@ -29,6 +29,12 @@ export default function Optimizer() {
         <button className="btn" onClick={go} disabled={busy}><LuGauge aria-hidden="true" />{busy ? 'Reviewing…' : 'Review my code'}</button>
       </div>
       <div className="mt-4"><CodeEditor value={code} onChange={setCode} language={lang} minHeight={260} onRun={go} /></div>
+      {!res && !busy && (
+        <div className="optimizer-intro">
+          <div><b>What you get back</b><p className="muted">A scored review of the code above, with the reasoning behind every suggestion.</p></div>
+          <ul className="optimizer-checks" role="list">{Object.values(CAT).map((c) => <li key={c} className="badge">{c}</li>)}</ul>
+        </div>
+      )}
       {res && (
         <div className="stack mt-5">
           <section className="panel cluster" style={{ '--gap': '1.25rem', flexWrap: 'nowrap' }}>

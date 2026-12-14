@@ -20,6 +20,11 @@ export function PairLobby() {
   const join = async (e) => { e.preventDefault(); try { const r = await pair.join(code.trim()); navigate(`/pair/${r.code}`); } catch (ex) { toast(errorMessage(ex), 'error'); } };
   return (
     <AppLayout title="Pair programming" subtitle="Code together in real time. One person drives, the other navigates, and you can swap whenever you like." back={{ to: '/tools', label: 'All tools' }} documentTitle="Pair programming">
+      <div className="pair-steps" role="list" aria-label="How pairing works">
+        <div className="pair-step" role="listitem"><span className="pair-step-n" aria-hidden="true">1</span><div><b>Create or join a room</b><p className="muted">Pick a language and share the six-character code with your partner.</p></div></div>
+        <div className="pair-step" role="listitem"><span className="pair-step-n" aria-hidden="true">2</span><div><b>The driver types</b><p className="muted">One person writes the code. Both of you see every keystroke live.</p></div></div>
+        <div className="pair-step" role="listitem"><span className="pair-step-n" aria-hidden="true">3</span><div><b>The navigator guides</b><p className="muted">The other reviews, asks questions and plans ahead. Swap roles whenever you like.</p></div></div>
+      </div>
       <div className="grid-2" style={{ '--gap': '1.5rem' }}>
         <section className="panel stack">
           <h2 className="panel-title">Start a session</h2>

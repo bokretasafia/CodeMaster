@@ -19,6 +19,7 @@ const Meter = ({ pct, label }) => <div className="meter" role="progressbar" aria
 
 export default function ProgressReport() {
   const { data: r, loading, error, reload } = useAsync(() => learning.report(), []);
+  const hasActivity = !!r && r.timeline.some((d) => d.xp > 0 || d.submissions > 0);
   return (
     <AppLayout title="Progress report" subtitle="Your performance across languages, exercise types and time." documentTitle="Progress report" width="wide">
       <PageState loading={loading} error={error} onRetry={reload} />
@@ -29,8 +30,16 @@ export default function ProgressReport() {
               [r.totals.streak, `day streak (best ${r.totals.longest_streak})`], [`${r.totals.minutes_spent} min`, 'time on exercises']].map(([v, l]) => <div className="stat" key={l}><b>{v}</b><span>{l}</span></div>)}
           </div>
           <div className="grid-2" style={{ '--gap': '1.5rem' }}>
-            <section className="panel"><h2 className="panel-title">XP in the last 30 days</h2><Bars data={r.timeline} getY={(d) => d.xp} label="XP per day" /></section>
-            <section className="panel"><h2 className="panel-title">Attempts in the last 30 days</h2><Bars data={r.timeline} getY={(d) => d.submissions} label="Submissions per day" /></section>
+            <section className="panel">
+              <h2 className="panel-title">XP in the last 30 days</h2>
+              {hasActivity ? <Bars data={r.timeline} getY={(d) => d.xp} label="XP per day" />
+                : <div className="chart-empty"><p>No XP earned in the last 30 days. Finish an exercise and your trend starts here.</p><Link className="btn btn-secondary btn-sm" to="/courses">Start an exercise</Link></div>}
+            </section>
+            <section className="panel">
+              <h2 className="panel-title">Attempts in the last 30 days</h2>
+              {hasActivity ? <Bars data={r.timeline} getY={(d) => d.submissions} label="Submissions per day" />
+                : <div className="chart-empty"><p>No attempts logged yet. Every submission you make will show up here.</p><Link className="btn btn-secondary btn-sm" to="/courses">Browse courses</Link></div>}
+            </section>
           </div>
           <section className="panel">
             <h2 className="panel-title">Courses</h2>

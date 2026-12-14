@@ -5,6 +5,7 @@ import { errorMessage } from '../../api/client';
 import AuthLayout from '../../components/layout/AuthLayout';
 import { useAuth } from '../../context/AuthContext';
 import GoogleButton from './GoogleButton';
+import { safeDestination } from '../../utils/redirect';
 
 export default function Login() {
   const navigate = useNavigate();
@@ -13,7 +14,7 @@ export default function Login() {
   const [form, setForm] = useState({ email: '', password: '' });
   const [errors, setErrors] = useState({});
   const [loading, setLoading] = useState(false);
-  const dest = location.state?.from || '/dashboard';
+  const dest = safeDestination(location.state?.from);
   const change = (e) => { setForm({ ...form, [e.target.name]: e.target.value }); setErrors({ ...errors, [e.target.name]: '', general: '' }); };
 
   const submit = async (e) => {

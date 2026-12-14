@@ -55,11 +55,11 @@ export default function Signup() {
         {errors.general && <div className="form-error" role="alert">{errors.general}</div>}
         <Field id="full_name" label="Full name" icon={LuUser} error={errors.full_name}><input id="full_name" className={`input ${err('full_name')}`} name="full_name" autoComplete="name" value={form.full_name} onChange={change} /></Field>
         <Field id="email" label="Email" icon={LuMail} error={errors.email}><input id="email" type="email" className={`input ${err('email')}`} name="email" autoComplete="email" value={form.email} onChange={change} /></Field>
-        <div className="grid-2" style={{ '--gap': '1rem' }}>
+        <div className="form-grid">
           <Field id="password" label="Password" icon={LuLock} error={errors.password} hint="At least 8 characters."><input id="password" type="password" className={`input ${err('password')}`} name="password" autoComplete="new-password" value={form.password} onChange={change} /></Field>
           <Field id="password2" label="Confirm password" icon={LuLock} error={errors.password2}><input id="password2" type="password" className={`input ${err('password2')}`} name="password2" autoComplete="new-password" value={form.password2} onChange={change} /></Field>
         </div>
-        <div className="grid-2" style={{ '--gap': '1rem' }}>
+        <div className="form-grid">
           <Field id="english_level" label="English level" icon={LuLanguages} error={errors.english_level}>
             <select id="english_level" className={`select ${err('english_level')}`} name="english_level" value={form.english_level} onChange={change} aria-label="Select your English level"><option value="" disabled>Select…</option>{LEVELS.map((l) => <option key={l}>{l}</option>)}</select>
           </Field>

@@ -1,7 +1,9 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import ProtectedRoute from './components/layout/ProtectedRoute';
+import { PageState } from './components/ui/PageState';
 import { useAuth } from './context/AuthContext';
+import { safeDestination } from './utils/redirect';
 import Placement from './pages/assessment/Placement';
 import ForgotPassword from './pages/auth/ForgotPassword';
 import Login from './pages/auth/Login';
@@ -46,17 +48,26 @@ import ToolsHub from './pages/tools/ToolsHub';
 function GuestOnly({ children }) {
   const { isAuthenticated, loading } = useAuth();
   const location = useLocation();
+  if (loading) return <PageState loading dark label="Checking your session…" />;
   // honour the page the visitor originally asked for (set by ProtectedRoute) instead of always using the dashboard
-  if (!loading && isAuthenticated) return <Navigate to={location.state?.from || '/dashboard'} replace />;
+  if (isAuthenticated) return <Navigate to={safeDestination(location.state?.from)} replace />;
   return children;
+}
+
+function ScrollToTop() {
+  const { pathname } = useLocation();
+  useEffect(() => { window.scrollTo(0, 0); }, [pathname]);
+  return null;
 }
 
 export default function App() {
   return (
-    <Routes>
-      {/* public */}
-      <Route path="/" element={<Navigate to="/home" replace />} />
-      <Route path="/home" element={<Home />} />
+    <>
+      <ScrollToTop />
+      <Routes>
+        {/* public */}
+        <Route path="/" element={<Home />} />
+        <Route path="/home" element={<Home />} />
       <Route path="/about-us" element={<AboutUs />} />
       <Route path="/resources" element={<ProtectedRoute />}><Route index element={<Resources />} /><Route path=":slug" element={<ResourceDetail />} /></Route>
       <Route path="/certificate/:code" element={<Certificate />} />
@@ -112,5 +123,6 @@ export default function App() {
       <Route path="/successful-delete-account" element={<AccountDeleted />} />
       <Route path="*" element={<NotFound />} />
     </Routes>
+    </>
   );
 }

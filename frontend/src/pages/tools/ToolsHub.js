@@ -33,9 +33,9 @@ export default function ToolsHub() {
         {groups.map(([title, items]) => (
           <section key={title}>
             <h2 className="section-h">{title}</h2>
-            <div className="grid-auto" style={{ '--min': '16rem' }}>
+            <div className="grid-auto" style={{ '--min': '17.5rem' }}>
               {items.map(([to, Icon, name, desc]) => (
-                <Link key={to} to={to} className="tool-tile"><Icon aria-hidden="true" /><div><b>{name}</b><p className="muted">{desc}</p></div></Link>
+                <Link key={to} to={to} className="tool-tile"><span className="tool-tile-icon"><Icon aria-hidden="true" /></span><div><b>{name}</b><p className="muted">{desc}</p></div></Link>
               ))}
             </div>
           </section>

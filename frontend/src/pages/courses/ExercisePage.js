@@ -126,7 +126,7 @@ export default function ExercisePage() {
                   </div>
                 </div>
               )}
-              {showChat && <ChatPanel exerciseId={ex.id} chapterId={Number(chapterId)} language={ex.payload.language} getCode={() => answerRef.current.code} height={380} greeting="Stuck? Ask for a hint. I will not give away the full solution unless you ask." suggestions={['Give me a hint', 'Why does my code fail?']} />}
+              {showChat && <ChatPanel exerciseId={ex.id} chapterId={Number(chapterId)} language={ex.payload.language} getCode={() => answerRef.current.code} height="clamp(24rem, 55vh, 30rem)" greeting="Stuck? Ask for a hint. I will not give away the full solution unless you ask." suggestions={['Give me a hint', 'Why does my code fail?']} />}
             </div>
           </div>
         </>

@@ -6,7 +6,7 @@ import { highlight } from '../../utils/prism';
 /** Markdown renderer. Raw HTML is NOT rendered (LLM output is untrusted); code blocks are syntax-highlighted. */
 export default function Markdown({ content, className = '' }) {
   return (
-    <div className={`prose ${className}`}>
+    <div className={`prose ${className}`} data-testid="md">
       <ReactMarkdown
         remarkPlugins={[remarkGfm]}
         components={{

@@ -34,6 +34,7 @@ export default function AppLayout({ title, subtitle, actions, back, crumbs, widt
       <Sidebar />
       <div className="scrim" onClick={() => setOpen(false)} aria-hidden="true" />
       <div className="app-main">
+        <span key={`beam-${pathname}`} className="route-beam" aria-hidden="true" />
         <header className="topbar">
           <button className="icon-btn menu-btn" aria-label={open ? 'Close menu' : 'Open menu'} aria-expanded={open} aria-controls="app-sidebar" onClick={() => setOpen(!open)}>{open ? <LuX /> : <LuMenu />}</button>
           {backProps && <BackButton {...backProps} />}
@@ -45,7 +46,7 @@ export default function AppLayout({ title, subtitle, actions, back, crumbs, widt
             </div>
           )}
         </header>
-        <main id="main" className={`page ${width === 'narrow' ? 'page-narrow' : width === 'wide' ? 'page-wide' : ''}`}>
+        <main key={pathname} id="main" className={`page ${width === 'narrow' ? 'page-narrow' : width === 'wide' ? 'page-wide' : ''}`}>
           {!headless && (title || actions) && (
             <div className="page-head">
               <div>{title && <h1>{title}</h1>}{subtitle && <p>{subtitle}</p>}</div>

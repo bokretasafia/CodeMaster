@@ -57,7 +57,7 @@ export default function Revision() {
             {next && <div className="cluster"><Link className="btn btn-lg" to={next.primary.to}>{next.primary.label}</Link></div>}
           </div>
           <aside className="revision-chat"><h2 className="section-h">Ask the AI about this module</h2>
-            <ChatPanel chapterId={Number(chapterId)} language={ch?.course.language} height={520} suggestions={['Quiz me on this chapter', 'Explain the hardest idea again', 'Give me a real-world example']} /></aside>
+            <ChatPanel chapterId={Number(chapterId)} language={ch?.course.language} height="clamp(26rem, 58vh, 34rem)" suggestions={['Quiz me on this chapter', 'Explain the hardest idea again', 'Give me a real-world example']} /></aside>
         </div>
       )}
     </AppLayout>

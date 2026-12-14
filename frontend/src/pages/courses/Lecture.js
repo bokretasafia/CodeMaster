@@ -103,7 +103,7 @@ export default function Lecture() {
                 <button className="tab" role="tab" aria-selected={tab === 'try'} onClick={() => setTab('try')}>Try the code</button>
               </div>
               {tab === 'chat' ? (
-                <ChatPanel chapterId={Number(chapterId)} language={lang} height={440} suggestions={['Explain this chapter simply', 'Give me a short quiz', 'What are common mistakes?']} />
+                <ChatPanel chapterId={Number(chapterId)} language={lang} height="clamp(24rem, 54vh, 34rem)" suggestions={['Explain this chapter simply', 'Give me a short quiz', 'What are common mistakes?']} />
               ) : (
                 <div className="stack">
                   <CodeEditor value={codeRef.current} onChange={setCode} language={lang} minHeight={200} onRun={run} />

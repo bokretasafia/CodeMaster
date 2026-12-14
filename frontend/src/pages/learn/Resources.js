@@ -33,17 +33,29 @@ export function Resources() {
   );
 }
 
+function stripRepeatedTitle(body, title) {
+  const m = body.match(/^#\s+(.+?)\r?\n+/);
+  return m && m[1].trim().toLowerCase() === title.trim().toLowerCase() ? body.slice(m[0].length) : body;
+}
+
 export function ResourceDetail() {
   const { slug } = useParams();
   const { data, loading, error, reload } = useAsync(() => resources.detail(slug), [slug]);
   return (
-    <AppLayout headless back={{ to: '/resources', label: 'Articles' }} width="narrow" documentTitle={data?.title} crumbs={[{ label: 'Articles', to: '/resources' }, { label: data?.title || 'Article' }]}>
+    <AppLayout headless back={{ to: '/resources', label: 'Articles' }} width="wide" documentTitle={data?.title} crumbs={[{ label: 'Articles', to: '/resources' }, { label: data?.title || 'Article' }]}>
       <PageState loading={loading} error={error} onRetry={reload} />
       {data && (
-        <article>
-          <h1>{data.title}</h1>
-          <p className="faint mt-4">{data.author}, {fmtDate(data.created_at)}, {data.reading_minutes} min read</p>
-          <div className="mt-5"><Markdown content={data.body_md} /></div>
+        <article className="article-page">
+          <header className="article-head">
+            {data.tags?.length > 0 && <div className="cluster">{data.tags.map((t) => <span key={t} className="badge badge-accent">{t}</span>)}</div>}
+            <h1>{data.title}</h1>
+            <p className="article-meta">{data.author} · {fmtDate(data.created_at)} · {data.reading_minutes} min read</p>
+          </header>
+          <div className="article-body"><Markdown content={stripRepeatedTitle(data.body_md, data.title)} /></div>
+          <footer className="article-end">
+            <div><b>Turn reading into practice.</b><p className="muted">Pick a chapter and apply this against real tests, with feedback on every attempt.</p></div>
+            <div className="cluster"><Link className="btn" to="/courses">Browse courses</Link><Link className="btn btn-secondary" to="/resources">More articles</Link></div>
+          </footer>
         </article>
       )}
     </AppLayout>

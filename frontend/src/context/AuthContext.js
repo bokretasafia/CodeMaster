@@ -26,7 +26,7 @@ export function AuthProvider({ children }) {
 
   useEffect(() => { loadUser(); }, [loadUser]);
   useEffect(() => {
-    const onLogout = () => setUser(null);
+    const onLogout = () => { setUser(null); setLoading(false); };
     window.addEventListener('cm:logout', onLogout);
     return () => window.removeEventListener('cm:logout', onLogout);
   }, []);
