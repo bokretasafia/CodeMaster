@@ -1,251 +1,270 @@
 # CodeMaster — Intelligent Learning Assistant
 
-AI-powered, adaptive programming-learning platform (React + Django REST + Google Gemini).
-Teams: Safia Bokreta · Chahinez Khaled · Meriem Djidjeli — supervisor: Mohamed Hadj Ameur.
+CodeMaster is a full-stack programming learning platform that adapts to each learner's level. It combines structured courses in six languages with a varied exercise bank, an in-browser editor backed by real test execution, an AI tutor, debugging and optimisation tools, live pair programming, and timed interview practice.
 
-> **TL;DR** — The uploaded repo's `backend/` folder was **empty** and the frontend only had static/mock screens, so I
-> **rebuilt the project from scratch** (clean architecture, real backend, real data) and implemented **every feature found in the four PDFs
-> and the repo description — including the optional / wish-list ones.**
-> **Update 2 — UI redesign:** the frontend now has one cohesive design system (navy `#031344` + purple `#B75CFF` kept), no emojis, a chapter *trail* and
-> *journey* as its signature elements, a "what next?" flow after every lecture, a back arrow on every nested page, and it is responsive from 375 px to 1440 px
-> (measured, see §11).
+- **Live app:** <https://code-master-blond.vercel.app>
+- **API health check:** <https://codemaster-api-ovlw.onrender.com/api/health/>
 
----
+**Team:** Safia Bokreta, Chahinez Khaled, Meriem Djidjeli
+**Supervisor:** Mohamed Hadj Ameur
 
-## 1. What I found and what I decided
+## Contents
 
-| Finding in the uploaded repo | Decision |
+1. [Features](#features)
+2. [Tech stack](#tech-stack)
+3. [Architecture](#architecture)
+4. [Getting started](#getting-started)
+5. [Pages and routes](#pages-and-routes)
+6. [How exercises are graded](#how-exercises-are-graded)
+7. [AI integration](#ai-integration)
+8. [Code execution](#code-execution)
+9. [API overview](#api-overview)
+10. [Testing](#testing)
+11. [Deployment](#deployment)
+12. [Security notes](#security-notes)
+13. [Design and accessibility](#design-and-accessibility)
+14. [Known limitations and future work](#known-limitations-and-future-work)
+
+## Features
+
+### Courses and adaptive learning
+- Six tracks (Python, JavaScript, Java, C++, Kotlin, PHP) with 9 chapters each, covering syntax, control flow, functions, collections, OOP and error handling.
+- A placement quiz at sign-up and a skill assessment per course set the learner's starting level. Chapter-start quizzes can override the level for that chapter.
+- Every chapter has a lecture, revision notes (cheat sheet, key concepts, snippets), exercises, a quiz and a "what next" panel that suggests the logical next step from the learner's progress.
+- Course library with search and favourites, a learning path view, standalone articles and verifiable certificates.
+- An Elo-style ability score per course is updated after every submission and drives exercise selection, the learning path and recommendations (weakest chapters first).
+
+### Practice and tools
+- Nine exercise types: complete the code, predict the output, write your own code, spot the error, explain the code, identify the error, multiple choice, true/false and matching.
+- Integrated code editor with server-side execution against visible and hidden test cases, plus hints and instant feedback.
+- Coding playground with saveable snippets, a debugger that explains and fixes broken code, and an optimisation reviewer.
+- Interview preparation with 12 timed problems, hidden tests and feedback.
+- Utility tools: HTTP request tester, SQL playground and a library reference for all six languages.
+- Community exercises: learners submit their own exercises and mentors review them.
+
+### Collaboration and progress
+- Real-time pair programming: shared editor with chat over WebSockets, driver/navigator roles, and shareable session links.
+- Dashboard and progress report per course, chapter and language.
+- Gamification: XP (awarded on the first pass only), daily streaks, 15 badges, and a leaderboard filtered by weekly, all-time or streak.
+- Daily and weekly personalised challenges generated from the learner's weak spots.
+- Mentor dashboard for reviewing community submissions and tracking learners.
+
+### Accounts
+- Email and password accounts with JWT authentication (short-lived access token, rotating and blacklisted refresh token) and email verification via 6-digit codes.
+- Forgot/reset password with a code or link, change password, change email (confirmation sent to both the old and new address) and account deletion.
+- Profile page with avatar upload (stored in the database), editable levels, preferences, badges and certificates.
+
+## Tech stack
+
+| Layer | Technology |
 |---|---|
-| `backend/` was empty (no Django code at all) | Wrote the whole backend (10 Django apps, 45 tests). |
-| Frontend pages used hard-coded data (dashboard, quiz, profile…) and some screens were never routed (verify e-mail, reset password…) | Rewrote the JS with an API layer, auth context, protected routes; **every screen is routed and wired to real data**. |
-| Auth kept the e-mail in `localStorage` and had a "public profile by e-mail" idea | Replaced with JWT (short-lived access + rotating/blacklisted refresh). No endpoint exposes another user's profile. |
-| CSS referenced `url('/src/assets/images/image.svg')` (does not resolve in a CRA build) | Replaced together with all legacy CSS (see next row). |
-| ~50 global CSS files with colliding selectors (`.title`, `.navbar`, `body {…}` defined in several files; three font families; fixed pixel layouts that overflowed at 375 px — 9 of 17 pages scrolled sideways) | Replaced by **one design system** in `src/styles/` using CSS cascade layers (`@layer reset, base, layout, components, pages, utilities`), so precedence is explicit and no file-import order can break styling. Your images and palette are kept. |
-| "Use the best free LLM" | **Gemini (Google AI Studio free tier)**, Flash-Lite family first (see §5). Works with **no key at all** thanks to offline fallbacks. |
+| Frontend | React 19 (Create React App), React Router, plain CSS design system with cascade layers, Lucide icons, self-hosted fonts |
+| Backend | Python, Django 5, Django REST Framework, SimpleJWT, Django Channels and Daphne (ASGI) |
+| Database | PostgreSQL (Neon) in production, SQLite for local development |
+| AI | Google Gemini REST API (free tier, optional — the app works without a key) |
+| Code execution | Local runner using subprocesses, timeouts and resource limits |
+| Email | Brevo API through django-anymail in production, SMTP or console backend locally |
+| Static files | WhiteNoise |
+| Hosting | Vercel (frontend) and Render Docker runtime (backend) |
 
-> The UI was checked in a real headless Chrome (screenshots + automated horizontal-overflow and console-error checks at 375, 768 and 1440 px on 20 pages), and by the 46 backend + 16 frontend tests (11 drive the real React app against the real server).
-
----
-
-## 2. Feature coverage (traceability to your documents)
-
-### Report ("Intelligent Learning Assistant")
-| Requirement | Where it lives |
-|---|---|
-| Adaptive engine: programming **and English** level at sign-up, editable later | `accounts.User`, `EditProfile`; lectures/exercises are generated per level, "simple English" register for English = Beginner |
-| 9 exercise types per chapter | `apps/exercises` — Complete the Code, Predict Output, Write Your Own Code, Spot the Error, Explain the Code, Identify Error, MCQ, True/False, Match |
-| Real-time feedback = static analysis + unit tests + LLM | `exercises/evaluation.py`, `ai/static.py`, `sandbox/runner.py`, `ai/generators.py` |
-| Progress dashboards (levels, chapters, per-language) | `Dashboard`, `ProgressReport` |
-| LLM latency → caching & fallbacks; batching / pre-generation | DB response cache, model chain, daily budget guard, offline fallbacks, `manage.py generate_content` |
-| Limitation "future: collaborative features" | Pair programming (real-time) is implemented |
-
-### "Suggested pages for Group Project" (list 1)
-| # | Page | Route |
-|---|---|---|
-| 1 | Learning Path (roadmap by goal) | `/learning-path` |
-| 2 | AI Tutor | `/tutor` (+ chapter assistant on lecture/revision pages) |
-| 3 | Personalised Challenges (daily/weekly, from weak spots) | `/challenges` |
-| 4 | Error Debugging & Explanation | `/debugger` |
-| 5 | Coding Playground (write, run, **save** snippets) | `/playground` |
-| 6 | Pair Programming (real-time + chat) | `/pair`, `/pair/:code` |
-| 7 | Leaderboard & Streaks | `/leaderboard` |
-| 9 | Code Optimization & Best Practices | `/optimizer` |
-| 10 | Interview Prep & Coding Test (timed) | `/interview` |
-| 11 | API & External Tools (HTTP tester, SQL, libraries) | `/api-tools` |
-
-(The PDF numbering skips #8, so there is nothing to implement for it.)
-
-### "Suggested pages" (list 2) and "Website Pages"
-Home `/home` · Auth (login/signup/verify e-mail/forgot password) · Dashboard · **Skill Assessment** `/assessment` ·
-**Course Library** `/courses` (search + favourites) · **Course Detail** `/courses/:slug` (overview, lessons, Start/Resume, add to favourites, certificate) ·
-**Learning page** (lecture + integrated code editor + LLM chat) · **Quiz** (placement + chapter-start quiz) · **Revision** (cheat-sheet, key concepts, snippets, related exercises/articles **+ LLM chat** = "Module Detail") ·
-**Progress Report** `/progress` · **Profile** (settings, progress, **saved modules**, preferences, badges, certificates) · **Resources** `/resources` (articles) · About Us.
-
-> I could not see which items were marked pink (wish-list) in the PDFs, so **all** of them are built.
-
-### Items from the repo description / "future work"
-Initial skill assessment ✔ · difficulty adjusts to performance (Elo-style ability per course) ✔ · code editor with execution ✔ ·
-filterable exercise explorer ✔ · quiz generation ✔ · analytics + benchmarking vs community ✔ · code review/optimisation ✔ ·
-**gamification** (XP, streaks, 15 badges, leaderboards) ✔ · **certification** (verifiable, printable certificates) ✔ ·
-**community exercises** (users propose, mentors approve) ✔ · **mentor/teacher dashboard** ✔.
-
-Settings flows from your design — Forgot / Change password, Change e-mail (codes to **both** old and new address), Delete account, and all the "successful …" screens — are all real.
-
-
----
-
-## 3. Architecture
+## Architecture
 
 ```
-React 19 (CRA) ──REST/JWT──▶ Django 5/6 + DRF ──▶ SQLite (Postgres-ready)
-      │                          │  ├─ Gemini REST (model chain, cache, quota guard)
-      └──WebSocket (JWT)──▶ Channels/Daphne  └─ Sandbox runner (python, node, g++, java, kotlin, php)
+React 19 (CRA) ── REST / JWT ──▶ Django + DRF ──▶ PostgreSQL / SQLite
+      │                             ├─ Gemini REST API (model chain, cache, quota guard)
+      └── WebSocket / JWT ──▶ Channels / Daphne
+                                    └─ Sandbox runner (Python, Node, g++, Java, PHP)
 ```
 
 ```
 backend/
   config/            settings, urls, asgi (HTTP + WebSocket)
   apps/
-    accounts/        users, JWT, e-mail codes, profile/avatar
-    courses/         courses, chapters, lectures, revision notes, favourites, articles + curriculum seed (offline fallback)
-    exercises/       9 exercise types, validation, generation, evaluation engine, submissions, community moderation
-    assessment/      placement quiz + chapter quiz
-    learning/        progress, adaptive skill, XP/streaks/badges, learning paths, challenges, leaderboard, report, certificates, mentor
-    ai/              Gemini client, prompts, generators, offline fallbacks, static analysis, chat/debug/optimise endpoints
-    sandbox/         code runner + playground snippets
-    collab/          pair programming (Channels consumer, driver/navigator)
-    interview/       timed coding tests (12 problems, hidden tests)
-    tools/           HTTP tester (SSRF-safe), SQL playground, libraries
-    core/            health endpoint, error format, 45 tests
+    accounts/        users, JWT, email codes, profile and avatar
+    courses/         courses, chapters, lectures, revision notes, favourites, articles, seed data
+    exercises/       9 exercise types, validation, generation, evaluation, submissions, moderation
+    assessment/      placement quiz and chapter quizzes
+    learning/        progress, adaptive skill, XP, streaks, badges, paths, challenges, leaderboard, certificates, mentor
+    ai/              Gemini client, prompts, generators, offline fallbacks, static analysis
+    sandbox/         code runner and playground snippets
+    collab/          pair programming consumer (driver/navigator)
+    interview/       timed coding tests with hidden tests
+    tools/           HTTP tester, SQL playground, library catalog
+    core/            health endpoint, error format, test suite
 frontend/src/
-  api/ context/ hooks/ utils/        client with token refresh, auth + notification contexts
-  components/{layout,ui,editor,chat,exercises}
-  pages/{public,auth,courses,assessment,dashboard,account,learn,tools,mentor}
-  assets/images/                     ← your original images
-  styles/{tokens,layout,components,pages}.css + index.css   ← the design system (cascade layers)
+  api/ context/ hooks/ utils/        API client with token refresh, auth and notification contexts
+  components/                        layout, UI, editor, chat and exercise components
+  pages/                             public, auth, courses, assessment, dashboard, account, learn, tools, mentor
+  styles/                            design tokens, layout, components, pages (cascade layers)
+  assets/images/                     language icons and illustrations
 ```
 
----
+## Getting started
 
-## 4. Quick start
+Requirements: Python 3.10+, Node 18+. To execute code locally, the corresponding toolchains need to be installed on the machine (`node`, `g++`, JDK, `php`); the platform still works without them, using cached or built-in content and reference-solution grading.
 
-**Backend** (Python 3.10+)
+### Backend
+
 ```bash
 cd backend
-python -m venv .venv && source .venv/bin/activate
+python -m venv .venv
+source .venv/bin/activate            # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
-cp .env.example .env            # then edit (see table below)
+cp .env.example .env                 # then adjust the values
 python manage.py migrate
-python manage.py seed_content   # 6 courses x 9 chapters, 10 articles, 12 interview problems
-python manage.py createsuperuser # optional: then set role=mentor in /admin to see the Mentor dashboard
-daphne -b 127.0.0.1 -p 8000 config.asgi:application    # HTTP + WebSocket   (or: python manage.py runserver — no pair programming)
+python manage.py seed_content        # 6 courses, 54 chapters, 10 articles, 12 interview problems
+python manage.py createsuperuser     # optional; set role to "mentor" in /admin for the mentor dashboard
+daphne -b 127.0.0.1 -p 8000 config.asgi:application
 ```
-**Frontend** (Node 18+)
+
+`daphne` serves both HTTP and WebSocket traffic, which pair programming requires. `python manage.py runserver` also works for everything else.
+
+### Frontend
+
 ```bash
 cd frontend
-cp .env.example .env            # REACT_APP_API_URL=http://127.0.0.1:8000/api
+cp .env.example .env
 npm install
-npm start                       # http://localhost:3000
+npm start                            # http://localhost:3000
 ```
-In development e-mails (verification code, reset link) are **printed in the backend terminal**. Put SMTP settings in `.env` for real mail.
+
+In development, verification codes and password-reset messages are printed in the backend terminal. Configure the `EMAIL_*` variables to send real mail.
+
+### Environment variables
 
 | Variable | Purpose |
 |---|---|
-| `GEMINI_API_KEY` | Free key from <https://aistudio.google.com/apikey>. **Optional** — without it the platform runs on built-in content. |
-| `GEMINI_MODELS` | Model chain tried in order (default `gemini-3.1-flash-lite,gemini-3.5-flash-lite,gemini-2.5-flash-lite`). Check AI Studio for current IDs. |
+| `GEMINI_API_KEY` | Free key from Google AI Studio. Optional: without it, built-in content and offline fallbacks are used. |
+| `GEMINI_MODELS` | Model chain tried in order (default `gemini-3.1-flash-lite,gemini-3.5-flash-lite,gemini-2.5-flash-lite`). |
 | `GEMINI_RPM` / `GEMINI_RPD` | Self-imposed limits below the free quota (default 10/min, 450/day). |
-| `AI_REVIEW_ON_SUBMIT` | `0` = grade code with tests + static analysis only (saves quota). |
-| `EMAIL_*`, `DEFAULT_FROM_EMAIL`, `REQUIRE_EMAIL_VERIFICATION` | SMTP / e-mail verification toggle. |
-| `EXEC_BACKEND`, `EXEC_TIMEOUT`, `EXEC_WRAPPER` | `local` / `disabled`; per-run time limit; optional isolation wrapper e.g. `unshare -rn`. |
-| `REDIS_URL` | Channel layer for >1 server process (also `pip install channels_redis`). |
+| `AI_REVIEW_ON_SUBMIT` | Set to `0` to grade code with tests and static analysis only, saving quota. |
+| `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, `EMAIL_USE_TLS` | SMTP settings for local or self-hosted mail delivery. |
+| `BREVO_API_KEY` | When set, email is sent through the Brevo API instead of SMTP. |
+| `DEFAULT_FROM_EMAIL`, `REQUIRE_EMAIL_VERIFICATION` | Sender address and email verification toggle. |
+| `EXEC_BACKEND`, `EXEC_TIMEOUT`, `EXEC_WRAPPER` | `local` or `disabled`; per-run time limit; optional isolation wrapper such as `unshare -rn`. |
+| `DATABASE_URL` | PostgreSQL connection string; SQLite is used when unset. |
+| `DJANGO_SECRET_KEY`, `DJANGO_DEBUG`, `DJANGO_ALLOWED_HOSTS` | Core Django settings. |
+| `CORS_ALLOWED_ORIGINS`, `CSRF_TRUSTED_ORIGINS`, `FRONTEND_URL` | Cross-origin and link settings. |
+| `REDIS_URL` | Channel layer for running more than one server process. |
+| `REACT_APP_API_URL` (frontend) | Base URL of the REST API, for example `http://127.0.0.1:8000/api`. |
 
-**Pre-generate AI content** (respects the free-tier pace): `python manage.py generate_content --course python --levels Beginner,Intermediate --sleep 6.5`
-
----
-
-## 5. The LLM (free, and what it does)
-
-**Choice: Gemini via Google AI Studio's free tier** (what the report already used, no credit card, JSON mode, long context). Flash-Lite models are tried first
-because they have the most generous free quota; the chain falls through on 404/429/5xx. Google doesn't publish stable numbers, so verify current
-model IDs/limits in AI Studio. Free-tier prompts may be used by Google to improve its products — don't send private data. The free tier isn't offered in some regions (EU/UK/CH).
-
-**LLM is used for:** lectures per level/English register · revision cheat-sheets · the 9 exercises per chapter · quizzes · daily challenges · tutor chat ·
-explanation grading · code review · error explanation · optimisation advice · interview feedback · article drafts.
-
-**Making a free quota last (≈450 calls/day):** DB response cache · lazily generate **once per (chapter, level)** and reuse for everybody ·
-a hard daily/min budget guard (never reaches 429) · pre-generation command · every call has a deterministic fallback.
-
-**Never trust the LLM blindly:** generated code is **executed** in the sandbox — predict-output answers are overwritten with the real output, and
-exercises whose reference solution fails their own tests are discarded. User code in prompts is delimited and flagged as *data* (prompt-injection guard). Markdown from the model is rendered with raw HTML **disabled**.
-
-**Offline fallbacks (no key / quota used / network down):** built-in curriculum (9 concepts × 6 languages, all 36 runnable snippets executed in tests),
-template lectures, generated exercises of all 9 types, quizzes, glossary-based tutor answers, error-pattern explanations, static-analysis optimiser.
-The UI labels such content ("built-in lesson", "offline tutor", "static analysis").
-
----
-
-## 6. How exercises are graded
-
-| Type | Grading |
-|---|---|
-| MCQ / True-False / Match / Identify Error | deterministic (Identify Error = 50 % line + 50 % error kind) |
-| Predict Output | exact normalised match, partial credit by line |
-| Complete the Code / Write Your Own | unit tests in the sandbox (visible + **hidden** tests) 85 % + code quality 15 % (LLM review, else static analysis); syntax errors score 0 |
-| Spot the Error | corrected code must pass tests (70 %) + explanation (30 %) |
-| Explain the Code | LLM rubric grading, else keyword coverage of key points |
-
-Passing score is 60. XP is awarded on the **first** pass only (no farming). Answers are never sent to the browser; wrong MCQ/match attempts don't reveal the key until the 3rd try.
-**Adaptive logic:** each user has an `ability` (0‑1) per course updated Elo-style after every submission; it selects the exercise set (Beginner/Intermediate/Advanced),
-and the chapter-start quiz can override the level for that chapter. The learning path, recommendations and challenges use the same signals (weakest chapters first).
-
----
-
-## 7. Security notes (read before deploying)
-
-* **Code execution is not a real sandbox** — it uses time/CPU/file/memory limits, a clean environment and temp dirs. Fine for a course project; for production run inside a locked-down container
-  (`EXEC_WRAPPER="unshare -rn"` removes network) or swap `sandbox.runner.run_code` for Judge0/Piston.
-* HTTP tester blocks private/loopback/link-local addresses and re-checks every redirect hop (a DNS-rebinding race is theoretically possible; put it behind an egress proxy in production).
-* JWTs are stored in `localStorage` (simple, but XSS-sensitive); the app renders no untrusted HTML. Move to HttpOnly cookies if you need stricter protection.
-* E-mail codes are hashed, expire in 15 min and lock after 5 wrong attempts. All endpoints are throttled per scope.
-* Set a real `DJANGO_SECRET_KEY`, `DJANGO_DEBUG=0`, `ALLOWED_HOSTS`, HTTPS and a production database/ASGI server before going live.
-
----
-
-## 8. API overview (all under `/api`, JWT bearer unless noted)
-
-`auth/` signup · verify-email · resend-code · login · refresh · logout · me (+avatar) · password-reset(+confirm) · password-code(+confirm) · change-password · change-email(+confirm) · delete-account  
-`courses/`, `courses/:slug/` (+favorite, certificate, certificate/eligibility) · `favorites/` · `chapters/:id/` (+save, lecture, lecture/complete, revision, exercises, quiz)  
-`exercises/` (explorer) · `exercises/:id/` (+hint, test, submit, submissions) · `community/exercises/` · `mentor/*`  
-`assessment/placement/`, `assessment/quizzes/:id/submit/`, `assessment/status/`  
-`dashboard/` · `progress/report/` · `leaderboard/?scope=weekly|all|streak` · `learning-path/` · `challenges/` (+new) · `certificates/` (+public verify)  
-`ai/chat/`, `ai/sessions/`, `ai/debug/`, `ai/optimize/`, `ai/status/` · `sandbox/run/`, `sandbox/snippets/` · `tools/http|sql|libraries` · `interview/*` · `pair/*` + `ws/pair/:code/?token=` · `resources/` (public) · `health/` (public)
-
----
-
-## 9. Tests and what is (not) verified
+Content can be pre-generated ahead of time to keep the first visit fast:
 
 ```bash
-cd backend  && python manage.py test apps          # 46 tests (~45 s)
-cd frontend && npm test                             # 5 unit tests (the 11 e2e tests are skipped)
-cd frontend && npm run build                        # production build; must say "Compiled successfully"
-./scripts/e2e.sh                                    # 16 tests: React app ⇄ real backend incl. a real WebSocket
+python manage.py generate_content --course python --levels Beginner,Intermediate --sleep 6.5
 ```
-* ✅ **Verified by running them:** auth flows, all 9 exercise types end-to-end, sandbox (timeouts, clean env, compile errors), SQL/HTTP tool hardening (SSRF), adaptive level changes,
-  placement/chapter quizzes, XP/badges/streaks/certificates, mentor permissions, interview deadlines & hidden tests, real-time pair programming (two sockets), Gemini client behaviour
-  (caching, model fallback, quota guard, JSON repair — with the HTTP layer mocked), and the React app driving the real API; the production build compiles with zero warnings.
-* ⚠️ **Not verified (couldn't in my environment):** (1) **live Gemini calls** — no outbound access; the client follows the public REST format and is covered by mocked tests, so run `curl http://127.0.0.1:8000/api/health/` then try the AI Tutor once with your key and adjust `GEMINI_MODELS` if an ID differs;
-  (2) **Kotlin and PHP execution** — those toolchains weren't installed (Python, JavaScript, Java, C++ were: 36 snippets verified); without them those languages fall back to comparing with the reference solution and say so in the feedback;
-  (3) **real SMTP delivery**; (4) **visual rendering** in a browser (see §1).
 
-## 10. UI design system (frontend/src/styles)
+## Pages and routes
 
-**Direction.** Dark midnight canvas, raised navy surfaces, purple only for primary actions, progress and the active item. Buttons use **navy text on purple** because white on `#B75CFF` only reaches 3.5:1 contrast while navy reaches 5.1:1. Fonts are self-hosted (work offline): *Bricolage Grotesque* for headings, *Atkinson Hyperlegible* for body text (designed for legibility — a good fit for learners reading in a second language) and *JetBrains Mono* for code. Icons are Lucide (`react-icons/lu`); there are no emojis.
+| Page | Route |
+|---|---|
+| Landing and home | `/`, `/home` |
+| Authentication (login, signup, verify email, forgot/reset password) | `/login`, `/signup`, `/verify-email`, `/forgot-password`, `/reset-password` |
+| Dashboard, assessment, progress report | `/dashboard`, `/assessment`, `/progress` |
+| Course library, course detail, chapter lecture | `/courses`, `/courses/:courseId`, `/courses/:courseId/:chapterId` |
+| Chapter exercises, single exercise, quiz, revision | `/courses/:courseId/:chapterId/exercises`, `.../exercises/:exerciseId`, `.../quiz`, `.../revision` |
+| Learning path, tutor, challenges, leaderboard | `/learning-path`, `/tutor`, `/challenges`, `/leaderboard` |
+| Playground, debugger, optimizer, API tools | `/playground`, `/debugger`, `/optimizer`, `/api-tools` |
+| Pair programming, interview prep | `/pair`, `/pair/:code`, `/interview` |
+| Profile, settings, email and password flows | `/profile`, `/settings`, `/editprofile`, `/change-email-profile`, `/change-password-profile`, `/delete-account` |
+| Resources, community, mentor, certificate | `/resources`, `/community/new`, `/mentor`, `/certificate/:code` |
 
-**Signature elements.** The **chapter trail** (git-graph style vertical line of chapter nodes: done / up next / to do) on the course page and learning path, and the **chapter journey** (Learn → Practice → Quiz → Revise) shown on every chapter page.
+## How exercises are graded
 
-**Navigation.** One shell for every signed-in page (`AppLayout`): sidebar grouped into Learn / Practice / You (becomes a drawer below 1024 px), sticky top bar with back arrow, breadcrumbs and XP/streak. Public pages use `PublicLayout`, auth pages `AuthLayout`.
+| Exercise type | Grading |
+|---|---|
+| Multiple choice, true/false, matching, identify error | Deterministic. Identify error is 50% line and 50% error kind. |
+| Predict output | Exact normalised match, with partial credit per line. |
+| Complete the code, write your own code | Visible and hidden unit tests (85%) plus code quality (15%, AI review with static-analysis fallback). Syntax errors score 0. |
+| Spot the error | Corrected code passing tests (70%) plus explanation (30%). |
+| Explain the code | AI rubric grading, with keyword coverage of key points as fallback. |
 
-**Back arrow.** `BackButton` goes to the real previous page (browser history) and falls back to a sensible parent when the page was opened directly. It is on every nested page (chapter, lecture, exercises, exercise, quiz, revision, tools, settings flows, articles, pair room…).
+The passing score is 60. Answers are never sent to the browser, and wrong multiple-choice or matching attempts only reveal the correct answer on the third try. Each chapter-start quiz can adjust the level used for that chapter.
 
-**After the lecture.** The lecture page shows a "what next" panel *before and after* you press **Mark as done**: the best next step as the main button (exercises → chapter quiz → next chapter / revision, chosen from your progress) plus the alternatives, previous/next lecture buttons, and a sticky "Mark as done" bar. Exercise pages offer **Next exercise** after a pass.
+## AI integration
 
-**Rules used.** 4 px spacing scale, a type scale with fluid headings, two surface tiers, one button system, 44 px touch targets on coarse pointers, visible focus rings, `prefers-reduced-motion` respected, tables scroll inside their own container, code editors never widen the page.
+Gemini is accessed through its REST API on the free tier. Flash-Lite models are tried first because of their larger free quota, and the client falls through the configured model chain on 404, 429 or 5xx responses. Model IDs and limits change from time to time, so check Google AI Studio for current values.
 
-## 11. Responsive audit (before → after, measured in headless Chrome)
+The AI features cover lectures for each level and English register, revision cheat-sheets, chapter exercises, quizzes, daily challenges, tutor chat, explanation grading, code review, error explanation, optimisation advice and interview feedback.
 
-| | Before | After |
-|---|---|---|
-| Pages with sideways scroll at 375 px (of 17 tested) | **9** (profile was 1157 px wide) | **0** (of 20) |
-| Pages with sideways scroll at 768 px / 1440 px | profile overflowed even at 1440 px | **0 / 0** |
-| Console errors while loading pages | — | **0** |
-| Font families on screen | 3 (Times fallback, Poppins, Inter) | 3 purposeful roles, self-hosted |
-| Lecture page | no next step, no back arrow, content scrolled inside a fixed box | reading column + sticky AI panel, next-step panel, back arrow |
+To make the free quota last, responses are cached in the database, content is generated once per chapter and level and reused for every learner, and a per-minute and per-day budget guard stops requests before the quota is hit. Every AI call has a deterministic fallback: a built-in curriculum (9 concepts across 6 languages with runnable snippets), template lectures, generated exercises of all nine types, quizzes, glossary-based tutor answers, error-pattern explanations and static-analysis optimisation. The interface labels such content as "built-in lesson", "offline tutor" or "static analysis".
 
-The audit scripts are in your project history, not shipped; to repeat it, serve `frontend/build` and open each route at 375/768/1440 px in Chrome DevTools.
+Generated content is not trusted blindly. Code produced by a model is executed in the sandbox before use, predict-output answers are replaced with the real output, and exercises whose reference solution fails their own tests are discarded. Learner code included in prompts is treated as data and no raw HTML from model output is rendered.
 
-## 12. Known limitations / next steps
-* Chat answers are not streamed (one request per answer). Pair programming is driver/navigator (no simultaneous editing/OT).
-* Interview mode covers coding tests only (no behavioural Q&A); the community form supports MCQ, True/False and Predict-Output.
-* Lectures/exercises for each level are generated on first use; pre-generate with `generate_content` for a snappy demo.
-* Production runs in Docker (`backend/Dockerfile`): Python, Node, g++, Java and PHP ship in the image; Kotlin is omitted because its JVM compiler exceeds Render's 512 MB free instance (Kotlin exercises fall back to reference-solution comparison).
-* Next: Postgres + Redis, WCAG audit with real screen-reader testing, Playwright visual regression tests.
+## Code execution
+
+User code runs in a temporary directory with a cleaned environment, a time limit, CPU and file-size limits, and memory limits for interpreted languages. A full run is killed on timeout.
+
+- Available in the production image: Python, JavaScript (Node), C++, Java and PHP.
+- Kotlin: the production image does not include the Kotlin compiler, because it needs more memory than a 512 MB free instance provides. When a toolchain is missing, submissions are graded by similarity to the reference solution and the feedback tells the learner that execution is unavailable.
+- For local development, any missing toolchain is detected automatically and the same fallback applies.
+
+## API overview
+
+All endpoints live under `/api`. Authentication uses a JWT bearer token unless noted otherwise.
+
+- `auth/` — signup, verify-email, resend-code, login, refresh, logout, me, me/avatar, avatar/:id, password-reset (and confirm), password-code (and confirm), change-password, change-email (and confirm), delete-account
+- `courses/` and `courses/:slug/` (favorite, certificate, certificate/eligibility), `favorites/`, `chapters/:id/` (save, lecture, lecture/complete, revision, exercises, quiz)
+- `exercises/` (explorer), `exercises/:id/` (hint, test, submit, submissions), `community/exercises/`, `mentor/*`
+- `assessment/placement/`, `assessment/quizzes/:id/submit/`, `assessment/status/`
+- `dashboard/`, `progress/report/`, `leaderboard/`, `learning-path/`, `challenges/`, `certificates/`
+- `ai/chat/`, `ai/sessions/`, `ai/debug/`, `ai/optimize/`, `ai/status/`
+- `sandbox/run/`, `sandbox/snippets/`, `tools/http|sql|libraries`, `interview/*`
+- `pair/*` and `ws/pair/:code/?token=`, `resources/` (public), `health/` (public)
+
+## Testing
+
+```bash
+# Backend: 48 tests
+cd backend && python manage.py test apps
+
+# Frontend unit tests
+cd frontend && npm test
+
+# Production build
+cd frontend && npm run build
+
+# End-to-end: the real React app against a temporary local backend (includes a real WebSocket)
+./scripts/e2e.sh
+```
+
+The backend suite covers authentication flows, all nine exercise types, the sandbox (timeouts, clean environment, compile errors), SSRF protection in the HTTP tool, adaptive level changes, placement and chapter quizzes, XP, badges, streaks, certificates, mentor permissions, interview deadlines and hidden tests, pair programming with two sockets, and the Gemini client behaviour (caching, model fallback, quota guard, JSON repair) with the HTTP layer mocked.
+
+The frontend tests cover helpers, the async hook, and an integration suite that drives the full React app against a running backend. That suite is skipped during `npm test` unless `CM_E2E=1` is set, which `scripts/e2e.sh` does for you. Note that the script recreates `backend/db.sqlite3` from scratch.
+
+## Deployment
+
+The production deployment uses only free tiers:
+
+- **Frontend:** Vercel, root directory `frontend`, build command `npm run build`, environment variable `REACT_APP_API_URL` pointing to the API. `frontend/vercel.json` rewrites all routes to `index.html` so client-side routing works on refresh.
+- **Backend:** Render web service using the Docker runtime. `backend/Dockerfile` is based on `python:3.12-slim-bookworm` and installs the JDK, PHP CLI, Node.js and g++ alongside the Python dependencies. It runs as a non-root user; on startup it runs `collectstatic`, `migrate` and `seed_content`, then starts Daphne on the port provided by Render.
+- **Database:** Neon PostgreSQL, connected through `DATABASE_URL`.
+- **Email:** Brevo API through `BREVO_API_KEY`.
+
+Production environment variables on Render include `DJANGO_SECRET_KEY`, `DJANGO_DEBUG=0`, `DJANGO_ALLOWED_HOSTS`, `CORS_ALLOWED_ORIGINS`, `CSRF_TRUSTED_ORIGINS`, `FRONTEND_URL`, `DATABASE_URL`, `GEMINI_API_KEY`, `BREVO_API_KEY`, `DEFAULT_FROM_EMAIL` and `REQUIRE_EMAIL_VERIFICATION=1`.
+
+Because free hosting provides an ephemeral disk and no shell access, avatars are stored in the database and schema migrations run automatically during container startup. The first request after a period of inactivity may take 30 to 60 seconds while the free instance wakes up.
+
+## Security notes
+
+- Code execution uses operating-system limits and a temporary working directory, not a dedicated virtual machine. For stricter isolation, run the app in a locked-down container with `EXEC_WRAPPER="unshare -rn"` or route execution through an external judging service.
+- The HTTP tester blocks private, loopback and link-local addresses and re-checks every redirect hop.
+- Tokens are kept in `localStorage`, which is simple but sensitive to XSS. The app renders no untrusted HTML, and untrusted content is escaped. HttpOnly cookies are the stricter alternative.
+- Email codes are hashed, expire after 15 minutes and lock after five wrong attempts. API endpoints are throttled per scope.
+- Passwords are validated for length and common patterns; production should also set a strong `DJANGO_SECRET_KEY`, `DJANGO_DEBUG=0`, the correct allowed hosts and HTTPS.
+
+## Design and accessibility
+
+The interface uses a dark navy background, raised panels and a purple accent reserved for primary actions, progress and the active item. Buttons use navy text on purple for better contrast. Fonts are self-hosted so the app works offline: Bricolage Grotesque for headings, Atkinson Hyperlegible for body text and JetBrains Mono for code. Icons are Lucide and there are no emojis.
+
+Two recurring elements give the interface its structure: the chapter trail, a vertical graph of chapter nodes showing done, next and upcoming chapters, and the chapter journey (Learn, Practice, Quiz, Revise) shown on every chapter page. Signed-in pages share one shell with a grouped sidebar, a sticky top bar with breadcrumbs, XP and streak, and a back button that returns to the actual previous page or a sensible parent on direct visits.
+
+Layout rules include a 4 px spacing scale, fluid headings, a single button system, 44 px touch targets on coarse pointers, visible focus rings, reduced-motion support, and code editors that never widen the page. Pages were checked at 375, 768 and 1440 px widths with no horizontal scrolling or console errors.
+
+## Known limitations and future work
+
+- Chat answers are returned in one response rather than streamed. Pair programming uses driver and navigator roles rather than simultaneous editing.
+- Interview mode covers coding tests only, without behavioural questions. Community submissions support multiple choice, true/false and predict-output exercises.
+- Lectures and exercises for each level are generated on first use; pre-generating them with `generate_content` makes a demo faster.
+- Kotlin exercises run in reference-solution fallback mode on the current 512 MB host.
+- Possible next steps: Redis for multi-process deployments, a dedicated sandbox service for stronger code isolation, and automated accessibility and visual regression testing.
