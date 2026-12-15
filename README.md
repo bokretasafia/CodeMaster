@@ -247,4 +247,5 @@ The audit scripts are in your project history, not shipped; to repeat it, serve 
 * Chat answers are not streamed (one request per answer). Pair programming is driver/navigator (no simultaneous editing/OT).
 * Interview mode covers coding tests only (no behavioural Q&A); the community form supports MCQ, True/False and Predict-Output.
 * Lectures/exercises for each level are generated on first use; pre-generate with `generate_content` for a snappy demo.
-* Next: Postgres + Redis, Docker image with all toolchains, WCAG audit with real screen-reader testing, Playwright visual regression tests.
+* Production runs in Docker (`backend/Dockerfile`): Python, Node, g++, Java and PHP ship in the image; Kotlin is omitted because its JVM compiler exceeds Render's 512 MB free instance (Kotlin exercises fall back to reference-solution comparison).
+* Next: Postgres + Redis, WCAG audit with real screen-reader testing, Playwright visual regression tests.
