@@ -56,7 +56,7 @@ Teams: Safia Bokreta · Chahinez Khaled · Meriem Djidjeli — supervisor: Moham
 (The PDF numbering skips #8, so there is nothing to implement for it.)
 
 ### "Suggested pages" (list 2) and "Website Pages"
-Home `/home` · Auth (login/signup/verify e-mail/forgot password, Google sign-in) · Dashboard · **Skill Assessment** `/assessment` ·
+Home `/home` · Auth (login/signup/verify e-mail/forgot password) · Dashboard · **Skill Assessment** `/assessment` ·
 **Course Library** `/courses` (search + favourites) · **Course Detail** `/courses/:slug` (overview, lessons, Start/Resume, add to favourites, certificate) ·
 **Learning page** (lecture + integrated code editor + LLM chat) · **Quiz** (placement + chapter-start quiz) · **Revision** (cheat-sheet, key concepts, snippets, related exercises/articles **+ LLM chat** = "Module Detail") ·
 **Progress Report** `/progress` · **Profile** (settings, progress, **saved modules**, preferences, badges, certificates) · **Resources** `/resources` (articles) · About Us.
@@ -86,7 +86,7 @@ React 19 (CRA) ──REST/JWT──▶ Django 5/6 + DRF ──▶ SQLite (Postgr
 backend/
   config/            settings, urls, asgi (HTTP + WebSocket)
   apps/
-    accounts/        users, JWT, e-mail codes, Google sign-in, profile/avatar
+    accounts/        users, JWT, e-mail codes, profile/avatar
     courses/         courses, chapters, lectures, revision notes, favourites, articles + curriculum seed (offline fallback)
     exercises/       9 exercise types, validation, generation, evaluation engine, submissions, community moderation
     assessment/      placement quiz + chapter quiz
@@ -136,7 +136,6 @@ In development e-mails (verification code, reset link) are **printed in the back
 | `GEMINI_RPM` / `GEMINI_RPD` | Self-imposed limits below the free quota (default 10/min, 450/day). |
 | `AI_REVIEW_ON_SUBMIT` | `0` = grade code with tests + static analysis only (saves quota). |
 | `EMAIL_*`, `DEFAULT_FROM_EMAIL`, `REQUIRE_EMAIL_VERIFICATION` | SMTP / e-mail verification toggle. |
-| `GOOGLE_CLIENT_ID` | Enables the "Sign in with Google" button (frontend reads it from `/api/health/`). |
 | `EXEC_BACKEND`, `EXEC_TIMEOUT`, `EXEC_WRAPPER` | `local` / `disabled`; per-run time limit; optional isolation wrapper e.g. `unshare -rn`. |
 | `REDIS_URL` | Channel layer for >1 server process (also `pip install channels_redis`). |
 
@@ -194,7 +193,7 @@ and the chapter-start quiz can override the level for that chapter. The learning
 
 ## 8. API overview (all under `/api`, JWT bearer unless noted)
 
-`auth/` signup · verify-email · resend-code · login · google · refresh · logout · me (+avatar) · password-reset(+confirm) · password-code(+confirm) · change-password · change-email(+confirm) · delete-account  
+`auth/` signup · verify-email · resend-code · login · refresh · logout · me (+avatar) · password-reset(+confirm) · password-code(+confirm) · change-password · change-email(+confirm) · delete-account  
 `courses/`, `courses/:slug/` (+favorite, certificate, certificate/eligibility) · `favorites/` · `chapters/:id/` (+save, lecture, lecture/complete, revision, exercises, quiz)  
 `exercises/` (explorer) · `exercises/:id/` (+hint, test, submit, submissions) · `community/exercises/` · `mentor/*`  
 `assessment/placement/`, `assessment/quizzes/:id/submit/`, `assessment/status/`  
@@ -216,7 +215,7 @@ cd frontend && npm run build                        # production build; must say
   (caching, model fallback, quota guard, JSON repair — with the HTTP layer mocked), and the React app driving the real API; the production build compiles with zero warnings.
 * ⚠️ **Not verified (couldn't in my environment):** (1) **live Gemini calls** — no outbound access; the client follows the public REST format and is covered by mocked tests, so run `curl http://127.0.0.1:8000/api/health/` then try the AI Tutor once with your key and adjust `GEMINI_MODELS` if an ID differs;
   (2) **Kotlin and PHP execution** — those toolchains weren't installed (Python, JavaScript, Java, C++ were: 36 snippets verified); without them those languages fall back to comparing with the reference solution and say so in the feedback;
-  (3) **Google sign-in** and real SMTP delivery; (4) **visual rendering** in a browser (see §1).
+  (3) **real SMTP delivery**; (4) **visual rendering** in a browser (see §1).
 
 ## 10. UI design system (frontend/src/styles)
 

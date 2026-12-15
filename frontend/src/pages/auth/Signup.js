@@ -5,7 +5,6 @@ import { auth } from '../../api';
 import { errorMessage, fieldErrors } from '../../api/client';
 import AuthLayout from '../../components/layout/AuthLayout';
 import { LEVELS } from '../../utils/format';
-import GoogleButton from './GoogleButton';
 
 const EMPTY = { full_name: '', email: '', password: '', password2: '', english_level: '', programming_level: '' };
 
@@ -68,8 +67,6 @@ export default function Signup() {
           </Field>
         </div>
         <button type="submit" className="btn btn-block" disabled={loading}>{loading ? 'Creating account…' : 'Create account'}</button>
-        <div className="divider-text"><span>or</span></div>
-        <GoogleButton label="Sign up with Google" onSuccess={() => navigate('/assessment')} onError={(m) => setErrors({ general: m })} />
       </form>
     </AuthLayout>
   );

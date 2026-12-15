@@ -4,7 +4,6 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { errorMessage } from '../../api/client';
 import AuthLayout from '../../components/layout/AuthLayout';
 import { useAuth } from '../../context/AuthContext';
-import GoogleButton from './GoogleButton';
 import { safeDestination } from '../../utils/redirect';
 
 export default function Login() {
@@ -47,8 +46,6 @@ export default function Login() {
         </div>
         <div className="cluster cluster-between"><label className="check"><input type="checkbox" defaultChecked /> Remember me</label><Link to="/forgot-password">Forgot password?</Link></div>
         <button className="btn btn-block" type="submit" disabled={loading}>{loading ? 'Logging in…' : 'Log in'}</button>
-        <div className="divider-text"><span>or</span></div>
-        <GoogleButton label="Continue with Google" onSuccess={() => navigate(dest, { replace: true })} onError={(m) => setErrors({ general: m })} />
       </form>
     </AuthLayout>
   );

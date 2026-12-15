@@ -147,7 +147,6 @@ else:
 DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", "CodeMaster <noreply@codemaster.local>")
 REQUIRE_EMAIL_VERIFICATION = env_bool("REQUIRE_EMAIL_VERIFICATION", True)
 EMAIL_CODE_TTL_MINUTES = 15
-GOOGLE_CLIENT_ID = env("GOOGLE_CLIENT_ID")
 # ---------------------------------------------------------------- LLM (Gemini free tier)
 GEMINI_API_KEY = env("GEMINI_API_KEY")
 GEMINI_MODELS = [m.strip() for m in env("GEMINI_MODELS", "gemini-3.1-flash-lite,gemini-3.5-flash-lite,gemini-2.5-flash-lite").split(",") if m.strip()]

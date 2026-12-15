@@ -10,7 +10,6 @@ export const auth = {
   verifyEmail: (email, code) => post('/auth/verify-email/', { email, code }),
   resendCode: (email) => post('/auth/resend-code/', { email }),
   login: (email, password) => post('/auth/login/', { email, password }),
-  google: (credential) => post('/auth/google/', { credential }),
   logout: (refresh) => post('/auth/logout/', { refresh }),
   me: () => get('/auth/me/'),
   updateMe: (d) => patch('/auth/me/', d),

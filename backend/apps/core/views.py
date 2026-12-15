@@ -15,6 +15,4 @@ def health(request):
         "ai": {"configured": bool(settings.GEMINI_API_KEY), "models": settings.GEMINI_MODELS,
                "calls_today": gemini.calls_today()},
         "execution": available_languages(),
-        "google_login": bool(settings.GOOGLE_CLIENT_ID),
-        "google_client_id": settings.GOOGLE_CLIENT_ID or None,
     })

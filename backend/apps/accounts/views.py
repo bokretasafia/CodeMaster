@@ -85,26 +85,6 @@ class LoginView(Public):
         return Response(auth_payload(user, request))
 
 
-class GoogleLoginView(Public):
-    def post(self, request):
-        if not settings.GOOGLE_CLIENT_ID:
-            return fail("Google sign-in is not configured on this server.", 503)
-        from google.auth.transport import requests as g_requests
-        from google.oauth2 import id_token
-        try:
-            info = id_token.verify_oauth2_token(request.data.get("credential", ""), g_requests.Request(), settings.GOOGLE_CLIENT_ID)
-        except Exception:
-            return fail("Google sign-in failed.", 401)
-        if not info.get("email_verified"):
-            return fail("Google email is not verified.", 401)
-        user, created = User.objects.get_or_create(email=info["email"].lower(), defaults={
-            "username": info.get("name") or info["email"].split("@")[0], "email_verified": True})
-        if created:
-            user.set_unusable_password()
-            user.save()
-        return Response({**auth_payload(user, request), "created": created})
-
-
 class LogoutView(APIView):
     def post(self, request):
         try:

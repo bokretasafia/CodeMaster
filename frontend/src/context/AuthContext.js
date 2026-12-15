@@ -41,7 +41,6 @@ export function AuthProvider({ children }) {
     user, loading, isAuthenticated: !!user, reload: loadUser, setUser,
     login: async (email, password) => accept(await authApi.login(email, password)),
     verifyEmail: async (email, code) => accept(await authApi.verifyEmail(email, code)),
-    loginWithGoogle: async (credential) => accept(await authApi.google(credential)),
     acceptTokens: (p) => { tokens.set(p.access, p.refresh); },
     logout: async () => {
       try { if (tokens.refresh) await authApi.logout(tokens.refresh); } catch { /* token already invalid */ }
