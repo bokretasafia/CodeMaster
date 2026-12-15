@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { LuMail, LuMapPin, LuMenu, LuPhone, LuX } from 'react-icons/lu';
+import { LuMail, LuMenu, LuPhone, LuX } from 'react-icons/lu';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import useDocumentTitle from '../../hooks/useDocumentTitle';
