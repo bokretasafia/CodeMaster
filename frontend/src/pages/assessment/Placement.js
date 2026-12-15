@@ -34,8 +34,8 @@ export default function Placement() {
       </AppLayout>
     );
   }
-  if (quiz.loading || quiz.error) {
-    return <AppLayout title="QUIZ for Level Determination" back={{ to: '/assessment', label: 'language choice' }}><PageState loading={quiz.loading} error={quiz.error} onRetry={quiz.reload} label="Preparing your quiz…" /></AppLayout>;
+  if (quiz.loading || quiz.error || !quiz.data) {
+    return <AppLayout title="QUIZ for Level Determination" back={{ to: '/assessment', label: 'language choice' }}><PageState loading={quiz.loading || !quiz.error} error={quiz.error} onRetry={quiz.reload} label="Preparing your quiz…" /></AppLayout>;
   }
   return (
     <QuizView

@@ -12,6 +12,7 @@ urlpatterns = [
     path("logout/", v.LogoutView.as_view()),
     path("me/", v.MeView.as_view()),
     path("me/avatar/", v.AvatarView.as_view()),
+    path("avatar/<int:user_id>/", v.AvatarImageView.as_view()),
     path("password-reset/", v.PasswordResetRequestView.as_view()),
     path("password-reset/confirm/", v.PasswordResetConfirmView.as_view()),
     path("password-code/", v.PasswordCodeRequestView.as_view()),

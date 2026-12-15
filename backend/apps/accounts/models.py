@@ -46,6 +46,9 @@ class User(AbstractUser):
     programming_level = models.CharField(max_length=20, choices=LEVEL_CHOICES, default="Beginner")
     english_level = models.CharField(max_length=20, choices=LEVEL_CHOICES, default="Intermediate")
     avatar = models.ImageField(upload_to="avatars/", null=True, blank=True)
+    avatar_data = models.BinaryField(null=True, blank=True, editable=False)
+    avatar_mime = models.CharField(max_length=40, blank=True, default="")
+    avatar_version = models.PositiveIntegerField(default=0)
     email_verified = models.BooleanField(default=False)
     role = models.CharField(max_length=10, choices=ROLES, default="student")
     goal = models.CharField(max_length=30, choices=GOALS, default="beginner_to_advanced")
@@ -62,6 +65,11 @@ class User(AbstractUser):
     USERNAME_FIELD = "email"
     REQUIRED_FIELDS = ["username"]
     objects = UserManager()
+
+    def avatar_url_path(self):
+        if self.avatar_data:
+            return f"/api/auth/avatar/{self.id}/?v={self.avatar_version}"
+        return self.avatar.url if self.avatar else None
 
     @property
     def is_mentor(self):

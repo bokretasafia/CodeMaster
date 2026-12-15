@@ -160,7 +160,7 @@ class LeaderboardView(APIView):
             entries = [(u, u.current_streak) for u in User.objects.filter(current_streak__gt=0).order_by("-current_streak", "-xp")[:20]]
         rank, value = rank_of(request.user, scope)
         return Response({"scope": scope, "entries": [{"rank": i + 1, "username": u.username, "value": v, "streak": u.current_streak, "level": u.programming_level,
-                                                      "avatar": request.build_absolute_uri(u.avatar.url) if u.avatar else None, "is_me": u.id == request.user.id}
+                                                      "avatar": request.build_absolute_uri(p) if (p := u.avatar_url_path()) else None, "is_me": u.id == request.user.id}
                                                      for i, (u, v) in enumerate(entries)],
                          "me": {"rank": rank, "value": value, "streak": request.user.current_streak, "longest_streak": request.user.longest_streak}})
 

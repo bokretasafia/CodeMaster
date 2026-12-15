@@ -1,5 +1,8 @@
+from io import BytesIO
+
 from django.conf import settings
 from django.contrib.auth.tokens import default_token_generator
+from django.http import Http404, HttpResponse
 from django.utils.encoding import force_bytes, force_str
 from django.utils.http import urlsafe_base64_decode, urlsafe_base64_encode
 from rest_framework import status
@@ -135,14 +138,46 @@ class AvatarView(APIView):
             return fail("No file uploaded.")
         if f.size > 2 * 1024 * 1024:
             return fail("Image must be under 2 MB.")
-        from PIL import Image
+        from PIL import Image, ImageOps
         try:
             Image.open(f).verify()
             f.seek(0)
+            img = ImageOps.exif_transpose(Image.open(f))
+            img.load()
         except Exception:
             return fail("File is not a valid image.")
-        request.user.avatar.save(f"u{request.user.id}_{f.name}", f, save=True)
-        return Response(UserSerializer(request.user, context={"request": request}).data)
+        if img.mode in ("RGBA", "LA", "P"):
+            img = img.convert("RGBA")
+            bg = Image.new("RGB", img.size, (255, 255, 255))
+            bg.paste(img, mask=img.getchannel("A"))
+            img = bg
+        elif img.mode != "RGB":
+            img = img.convert("RGB")
+        img.thumbnail((512, 512))
+        buf = BytesIO()
+        img.save(buf, format="JPEG", quality=86, optimize=True)
+        user = request.user
+        user.avatar_data = buf.getvalue()
+        user.avatar_mime = "image/jpeg"
+        user.avatar_version += 1
+        user.save(update_fields=["avatar_data", "avatar_mime", "avatar_version"])
+        return Response(UserSerializer(user, context={"request": request}).data)
+
+
+class AvatarImageView(APIView):
+    """Serves avatars stored in the database (works with DEBUG=0 and survives ephemeral disks)."""
+    permission_classes = [AllowAny]
+    authentication_classes = []
+    throttle_classes = []
+
+    def get(self, request, user_id):
+        row = User.objects.filter(pk=user_id).values_list("avatar_data", "avatar_mime", "avatar_version").first()
+        if not row or not row[0]:
+            raise Http404
+        data, mime, version = row
+        resp = HttpResponse(bytes(data), content_type=mime or "image/jpeg")
+        resp["Cache-Control"] = "public, max-age=31536000, immutable" if request.GET.get("v") == str(version) else "public, max-age=300"
+        return resp
 
 
 class PasswordResetRequestView(Public):

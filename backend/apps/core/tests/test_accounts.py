@@ -83,3 +83,30 @@ class AccountTests(Base):
         code = re.search(r"Your code: (\d{6})", mail.outbox[-1].body)[1]
         r = c.post("/api/auth/verify-email/", {"email": "z@example.com", "code": code}, format="json")
         self.assertEqual(r.status_code, 400)   # locked after 5 wrong attempts even with the right code
+
+    def test_avatar_upload_is_served_from_database(self):
+        from io import BytesIO
+        from PIL import Image
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        c = self.signup()
+        buf = BytesIO()
+        Image.new("RGBA", (1600, 900), (183, 92, 255, 200)).save(buf, format="PNG")
+        r = c.post("/api/auth/me/avatar/", {"avatar": SimpleUploadedFile("me.png", buf.getvalue(), content_type="image/png")}, format="multipart")
+        self.assertEqual(r.status_code, 200, r.data)
+        url = r.data["avatar_url"]
+        self.assertIn("/api/auth/avatar/", url)
+        self.assertTrue(url.endswith("/?v=1"))
+        pub = APIClient()
+        img = pub.get(url.split("testserver", 1)[1])
+        self.assertEqual(img.status_code, 200)
+        self.assertEqual(img["Content-Type"], "image/jpeg")
+        self.assertIn("immutable", img["Cache-Control"])
+        got = Image.open(BytesIO(img.content))
+        self.assertEqual(got.format, "JPEG")
+        self.assertLessEqual(max(got.size), 512)
+        # uploaded via API (no /media/ involvement): the database copy is the source of truth
+        me = c.get("/api/auth/me/").data
+        self.assertEqual(me["avatar_url"], url)
+        self.assertEqual(pub.get("/api/auth/avatar/999999/").status_code, 404)
+        bad = c.post("/api/auth/me/avatar/", {"avatar": SimpleUploadedFile("x.png", b"not an image", content_type="image/png")}, format="multipart")
+        self.assertEqual(bad.status_code, 400)

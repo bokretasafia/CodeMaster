@@ -11,7 +11,7 @@ export default function ChapterQuiz() {
   const navigate = useNavigate();
   const { data, loading, error, reload } = useAsync(() => courses.quiz(chapterId), [chapterId]);
   const back = { to: `/courses/${courseId}/${chapterId}`, label: 'the chapter' };
-  if (loading || error) return <AppLayout title="Chapter quiz" back={back}><PageState loading={loading} error={error} onRetry={reload} label="Preparing the quiz…" /></AppLayout>;
+  if (loading || error || !data) return <AppLayout title="Chapter quiz" back={back}><PageState loading={loading || !error} error={error} onRetry={reload} label="Preparing the quiz…" /></AppLayout>;
   return (
     <QuizView
       quiz={data} title={data.title} subtitle="Your score sets the difficulty of this chapter's exercises." doneLabel="Go to the exercises" back={back}

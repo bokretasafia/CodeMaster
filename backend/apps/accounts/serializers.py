@@ -19,10 +19,11 @@ class UserSerializer(serializers.ModelSerializer):
                             "email_verified", "date_joined"]
 
     def get_avatar_url(self, obj):
-        if not obj.avatar:
+        path = obj.avatar_url_path()
+        if not path:
             return None
         req = self.context.get("request")
-        return req.build_absolute_uri(obj.avatar.url) if req else obj.avatar.url
+        return req.build_absolute_uri(path) if req else path
 
     def get_preferred_course_slug(self, obj):
         return obj.preferred_course.slug if obj.preferred_course_id else None
